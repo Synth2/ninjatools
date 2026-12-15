@@ -4362,6 +4362,144 @@ public class NinjatoolsAnimations {
 		))
 		.build();
 
+	public static final AnimationDefinition crumple_blow = AnimationDefinition.Builder.withLength(0.45F)
+		.addAnimation("bipedHead", new AnimationChannel(AnimationChannel.Targets.POSITION, 
+			new Keyframe(0.0F, KeyframeAnimations.posVec(0.7806F, -0.7823F, -1.932F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.07F, KeyframeAnimations.posVec(-1.8284F, -2.0738F, -5.3066F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.25F, KeyframeAnimations.posVec(-1.8284F, -2.0738F, -5.3066F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.45F, KeyframeAnimations.posVec(-0.29F, -0.5168F, -2.0447F), AnimationChannel.Interpolations.CATMULLROM)
+		))
+		.addAnimation("bipedHeadwear", new AnimationChannel(AnimationChannel.Targets.POSITION, 
+			new Keyframe(0.0F, KeyframeAnimations.posVec(0.7806F, -0.7823F, -1.932F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.07F, KeyframeAnimations.posVec(-1.8284F, -2.0738F, -5.3066F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.25F, KeyframeAnimations.posVec(-1.8284F, -2.0738F, -5.3066F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.45F, KeyframeAnimations.posVec(-0.29F, -0.5168F, -2.0447F), AnimationChannel.Interpolations.CATMULLROM)
+		))
+		.addAnimation("bipedBody", new AnimationChannel(AnimationChannel.Targets.ROTATION, 
+			new Keyframe(0.0F, KeyframeAnimations.degreeVec(10.0F, -22.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.07F, KeyframeAnimations.degreeVec(22.0F, 24.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.25F, KeyframeAnimations.degreeVec(22.0F, 24.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.45F, KeyframeAnimations.degreeVec(8.0F, 10.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)
+		))
+		.addAnimation("bipedBody", new AnimationChannel(AnimationChannel.Targets.POSITION, 
+			new Keyframe(0.0F, KeyframeAnimations.posVec(0.7806F, -0.7823F, -1.932F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.07F, KeyframeAnimations.posVec(-1.8284F, -2.0738F, -5.3066F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.25F, KeyframeAnimations.posVec(-1.8284F, -2.0738F, -5.3066F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.45F, KeyframeAnimations.posVec(-0.29F, -0.5168F, -2.0447F), AnimationChannel.Interpolations.CATMULLROM)
+		))
+		.addAnimation("bipedRightArm", new AnimationChannel(AnimationChannel.Targets.ROTATION, 
+			new Keyframe(0.0F, KeyframeAnimations.degreeVec(-48.0F, 18.0F, 8.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.07F, KeyframeAnimations.degreeVec(-68.0F, 12.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.25F, KeyframeAnimations.degreeVec(-68.0F, 12.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.45F, KeyframeAnimations.degreeVec(-55.0F, 10.0F, 4.0F), AnimationChannel.Interpolations.CATMULLROM)
+		))
+		.addAnimation("bipedRightArm", new AnimationChannel(AnimationChannel.Targets.POSITION, 
+			new Keyframe(0.0F, KeyframeAnimations.posVec(1.0146F, -0.7519F, -1.4831F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.07F, KeyframeAnimations.posVec(-1.0914F, -1.9282F, -5.5885F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.25F, KeyframeAnimations.posVec(-1.0914F, -1.9282F, -5.5885F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.45F, KeyframeAnimations.posVec(-0.1657F, -0.4973F, -0.9023F), AnimationChannel.Interpolations.CATMULLROM)
+		))
+		.addAnimation("bipedLeftArm", new AnimationChannel(AnimationChannel.Targets.ROTATION, 
+			new Keyframe(0.0F, KeyframeAnimations.degreeVec(-95.0F, 18.0F, -8.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.07F, KeyframeAnimations.degreeVec(-100.0F, 20.0F, -10.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.25F, KeyframeAnimations.degreeVec(-100.0F, 20.0F, -10.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.45F, KeyframeAnimations.degreeVec(-80.0F, 16.0F, -8.0F), AnimationChannel.Interpolations.CATMULLROM)
+		))
+		.addAnimation("bipedLeftArm", new AnimationChannel(AnimationChannel.Targets.POSITION, 
+			new Keyframe(0.0F, KeyframeAnimations.posVec(0.2864F, -0.7519F, 0.263F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.07F, KeyframeAnimations.posVec(-1.9559F, -1.9282F, -6.6559F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.25F, KeyframeAnimations.posVec(-1.9559F, -1.9282F, -6.6559F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.45F, KeyframeAnimations.posVec(-0.3176F, -0.4973F, -2.6388F), AnimationChannel.Interpolations.CATMULLROM)
+		))
+		.addAnimation("bipedRightLeg", new AnimationChannel(AnimationChannel.Targets.ROTATION, 
+			new Keyframe(0.0F, KeyframeAnimations.degreeVec(-18.0F, 0.0F, 4.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.07F, KeyframeAnimations.degreeVec(-26.0F, 0.0F, 4.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.25F, KeyframeAnimations.degreeVec(-26.0F, 0.0F, 4.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.45F, KeyframeAnimations.degreeVec(-12.0F, 0.0F, 3.0F), AnimationChannel.Interpolations.CATMULLROM)
+		))
+		.addAnimation("bipedRightLeg", new AnimationChannel(AnimationChannel.Targets.POSITION, 
+			new Keyframe(0.0F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.07F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.25F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.45F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)
+		))
+		.addAnimation("bipedLeftLeg", new AnimationChannel(AnimationChannel.Targets.ROTATION, 
+			new Keyframe(0.0F, KeyframeAnimations.degreeVec(16.0F, 0.0F, -4.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.07F, KeyframeAnimations.degreeVec(22.0F, 0.0F, -4.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.25F, KeyframeAnimations.degreeVec(22.0F, 0.0F, -4.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.45F, KeyframeAnimations.degreeVec(12.0F, 0.0F, -3.0F), AnimationChannel.Interpolations.CATMULLROM)
+		))
+		.addAnimation("bipedLeftLeg", new AnimationChannel(AnimationChannel.Targets.POSITION, 
+			new Keyframe(0.0F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.07F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.25F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.45F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)
+		))
+		.build();
+
+	public static final AnimationDefinition crumple = AnimationDefinition.Builder.withLength(1.8F)
+		.addAnimation("bipedHead", new AnimationChannel(AnimationChannel.Targets.POSITION, 
+			new Keyframe(0.0F, KeyframeAnimations.posVec(0.0F, -4.5823F, -6.0296F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.3F, KeyframeAnimations.posVec(0.0F, -9.9704F, -7.9177F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(1.8F, KeyframeAnimations.posVec(0.0F, -9.9704F, -7.9177F), AnimationChannel.Interpolations.CATMULLROM)
+		))
+		.addAnimation("bipedHeadwear", new AnimationChannel(AnimationChannel.Targets.POSITION, 
+			new Keyframe(0.0F, KeyframeAnimations.posVec(0.0F, -4.5823F, -6.0296F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.3F, KeyframeAnimations.posVec(0.0F, -9.9704F, -7.9177F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(1.8F, KeyframeAnimations.posVec(0.0F, -9.9704F, -7.9177F), AnimationChannel.Interpolations.CATMULLROM)
+		))
+		.addAnimation("bipedBody", new AnimationChannel(AnimationChannel.Targets.ROTATION, 
+			new Keyframe(0.0F, KeyframeAnimations.degreeVec(42.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.3F, KeyframeAnimations.degreeVec(48.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(1.8F, KeyframeAnimations.degreeVec(48.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)
+		))
+		.addAnimation("bipedBody", new AnimationChannel(AnimationChannel.Targets.POSITION, 
+			new Keyframe(0.0F, KeyframeAnimations.posVec(0.0F, -4.5823F, -6.0296F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.3F, KeyframeAnimations.posVec(0.0F, -9.9704F, -7.9177F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(1.8F, KeyframeAnimations.posVec(0.0F, -9.9704F, -7.9177F), AnimationChannel.Interpolations.CATMULLROM)
+		))
+		.addAnimation("bipedRightArm", new AnimationChannel(AnimationChannel.Targets.ROTATION, 
+			new Keyframe(0.0F, KeyframeAnimations.degreeVec(-38.0F, -35.0F, 10.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.3F, KeyframeAnimations.degreeVec(-30.0F, -30.0F, 10.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(1.8F, KeyframeAnimations.degreeVec(-30.0F, -30.0F, 10.0F), AnimationChannel.Interpolations.CATMULLROM)
+		))
+		.addAnimation("bipedRightArm", new AnimationChannel(AnimationChannel.Targets.POSITION, 
+			new Keyframe(0.0F, KeyframeAnimations.posVec(0.0F, -4.0686F, -3.6913F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.3F, KeyframeAnimations.posVec(0.0F, -9.3087F, -5.4314F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(1.8F, KeyframeAnimations.posVec(0.0F, -9.3087F, -5.4314F), AnimationChannel.Interpolations.CATMULLROM)
+		))
+		.addAnimation("bipedLeftArm", new AnimationChannel(AnimationChannel.Targets.ROTATION, 
+			new Keyframe(0.0F, KeyframeAnimations.degreeVec(-42.0F, 35.0F, -10.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.3F, KeyframeAnimations.degreeVec(-34.0F, 30.0F, -10.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(1.8F, KeyframeAnimations.degreeVec(-34.0F, 30.0F, -10.0F), AnimationChannel.Interpolations.CATMULLROM)
+		))
+		.addAnimation("bipedLeftArm", new AnimationChannel(AnimationChannel.Targets.POSITION, 
+			new Keyframe(0.0F, KeyframeAnimations.posVec(0.0F, -4.0686F, -3.6913F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.3F, KeyframeAnimations.posVec(0.0F, -9.3087F, -5.4314F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(1.8F, KeyframeAnimations.posVec(0.0F, -9.3087F, -5.4314F), AnimationChannel.Interpolations.CATMULLROM)
+		))
+		.addAnimation("bipedRightLeg", new AnimationChannel(AnimationChannel.Targets.ROTATION, 
+			new Keyframe(0.0F, KeyframeAnimations.degreeVec(-14.0F, 0.0F, 5.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.3F, KeyframeAnimations.degreeVec(-80.0F, 0.0F, 6.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(1.8F, KeyframeAnimations.degreeVec(-80.0F, 0.0F, 6.0F), AnimationChannel.Interpolations.CATMULLROM)
+		))
+		.addAnimation("bipedRightLeg", new AnimationChannel(AnimationChannel.Targets.POSITION, 
+			new Keyframe(0.0F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.3F, KeyframeAnimations.posVec(0.0F, -6.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(1.8F, KeyframeAnimations.posVec(0.0F, -6.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)
+		))
+		.addAnimation("bipedLeftLeg", new AnimationChannel(AnimationChannel.Targets.ROTATION, 
+			new Keyframe(0.0F, KeyframeAnimations.degreeVec(18.0F, 0.0F, -5.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.3F, KeyframeAnimations.degreeVec(12.0F, 0.0F, -4.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(1.8F, KeyframeAnimations.degreeVec(12.0F, 0.0F, -4.0F), AnimationChannel.Interpolations.CATMULLROM)
+		))
+		.addAnimation("bipedLeftLeg", new AnimationChannel(AnimationChannel.Targets.POSITION, 
+			new Keyframe(0.0F, KeyframeAnimations.posVec(0.0F, 0.0F, 1.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(0.3F, KeyframeAnimations.posVec(0.0F, -6.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+			new Keyframe(1.8F, KeyframeAnimations.posVec(0.0F, -6.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)
+		))
+		.build();
+
 	public static final AnimationDefinition kenjutsu_1 = AnimationDefinition.Builder.withLength(0.75F)
 		.addAnimation("bipedHead", new AnimationChannel(AnimationChannel.Targets.POSITION, 
 			new Keyframe(0.0F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),

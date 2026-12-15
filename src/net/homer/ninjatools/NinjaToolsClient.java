@@ -3555,6 +3555,7 @@ public final class NinjaToolsClient {
                     {"Grabs", null},
                     {"Grab & throw", k(GRAB) + " on someone on the ground, throws where you look"},
                     {"Leaf Iron Grip", "Taijutsu tab, instead of Grab & throw: " + k(GRAB) + " on someone standing: your left hand on their throat, 10 fast punches to the gut, the last sends them flying (no pursuit)"},
+                    {"Crumple Blow", "Taijutsu tab, instead of Heavy punch: charged punch on the ground: a hook to the stomach, they drop to one knee 1-1.8 s; your next hit does +25% and frees them (no launch)"},
                     {"Air Throw", k(GRAB) + " on someone in the air (no Gates open): hurl them far where you look"},
                     {"Air Chase", k(DASH) + " at someone flying from your Air Throw: catch them and stomp them down into the ground"},
                     {"Front Lotus", k(GRAB) + " on someone in the air with a Gate open (or sprint + " + k(GRAB) + " on someone standing: kicked up first): you appear under them, wrap them in bandages at the top and pile-drive them; the higher you are, the harder and bigger the crater"},

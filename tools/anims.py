@@ -427,6 +427,24 @@ iron_grip_finish = [(0.0, grip_choke), (0.06, grip_finish_pose), (0.3, grip_fini
 grip_held_pose = pose(body=(-8, 0, 0), right=(-115, -20, 0), left=(-115, 20, 0), right_leg=(-12, 0, 3), left_leg=(10, 0, -3))
 iron_grip_held = [(0.0, grip_held_pose), (0.5, grip_held_pose)]
 
+# ---- Crumple Blow (4.306.0): a short low hook dug into the stomach; the target folds and drops to one knee. ----
+# You: weight down and forward, right shoulder turning in, fist driven in at belly height, left hand up as a guard.
+crumple_cock = pose(body=(10, -22, 0), body_pos=(0, -0.6, 0), right=(-48, 18, 8), right_pos=(0, 0, 2), left=(-95, 18, -8),
+                    right_leg=(-18, 0, 4), left_leg=(16, 0, -4))
+crumple_hit = pose(body=(22, 24, 0), body_pos=(0, -1.2, -1.2), right=(-68, 12, 0), right_pos=(0, 0, -3), left=(-100, 20, -10),
+                   right_leg=(-26, 0, 4), left_leg=(22, 0, -4))
+crumple_recover = pose(body=(8, 10, 0), body_pos=(0, -0.4, -0.4), right=(-55, 10, 4), left=(-80, 16, -8),
+                       right_leg=(-12, 0, 3), left_leg=(12, 0, -3))
+crumple_blow = [(0.0, crumple_cock), (0.07, crumple_hit), (0.25, crumple_hit), (0.45, crumple_recover)]
+# Them: doubled over the fist first, then sink down onto the left knee (the left leg goes into the ground = the knee
+# rests on it, the right thigh comes forward level), hunched, both arms wrapped round the stomach. Holds until the
+# crumple ends (NinjaCombat stops it early when they get hit again).
+crumple_fold = gut_punched_pose
+crumple_down = pose(body=(48, 0, 0), body_pos=(0, -6.0, 1.0), right=(-30, -30, 10), right_pos=(0, 0, 1),
+                    left=(-34, 30, -10), left_pos=(0, 0, 1), right_leg=(-80, 0, 6), left_leg=(12, 0, -4),
+                    right_leg_pos=(0, -6.0, 0), left_leg_pos=(0, -6.0, 0))
+crumple = [(0.0, crumple_fold), (0.3, crumple_down), (1.8, crumple_down)]
+
 ANIMS = [("sky_step_right", 0.5, sky_step_right, False, True), ("sky_step_left", 0.5, sky_step_left, False, True), ("leaf_tornado_v2", .9, leaf_tornado_v2, False, True), ("leaf_hurricane_v2", .6, leaf_hurricane_v2, False, True), ("ult_uppercut", 0.5, uppercut, False, True), ("lightning_chop_right", 0.4, chop_right, False, True),
          ("lightning_chop_left", 0.4, chop_left, False, True), ("gentle_fist_stance", 0.5, gentle_fist_stance, False, True),
          ("palm_strike_right", 0.15, palm_strike_right, False, True), ("palm_strike_left", 0.15, palm_strike_left, False, True), ("lightning_chop_cross", 0.45, chop_cross, False, True),
@@ -465,7 +483,8 @@ ANIMS = [("sky_step_right", 0.5, sky_step_right, False, True), ("sky_step_left",
          ("ftg_handstand", 0.5, ftg_handstand, False, True),
          ("iron_grip_choke", 0.5, iron_grip_choke, False, True), ("iron_grip_jab", 0.15, iron_grip_jab, False, True),
          ("iron_grip_jab2", 0.15, iron_grip_jab2, False, True), ("iron_grip_finish", 0.5, iron_grip_finish, False, True),
-         ("iron_grip_held", 0.5, iron_grip_held, False, True)]
+         ("iron_grip_held", 0.5, iron_grip_held, False, True),
+         ("crumple_blow", 0.45, crumple_blow, False, True), ("crumple", 1.8, crumple, False, True)]
 
 if __name__ == "__main__":
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

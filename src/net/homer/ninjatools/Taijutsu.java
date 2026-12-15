@@ -33,7 +33,7 @@ final class Taijutsu {
             GRAB = 23, AIR_THROW = 24, AIR_CHASE = 25, FRONT_LOTUS = 26, HIDDEN_LOTUS = 27, THROW_TECH = 28,
             PERFECT_GUARD = 29, PARRY = 30, SUBSTITUTION = 31, CLASH = 32, TECH = 33, BREAKER = 34,
             RISING_FIST = 35, DRAGON_RISE = 36, CLONE = 37,
-            IRON_GRIP = 38;
+            IRON_GRIP = 38, CRUMPLE = 39;
 
     /** Short names for the tree's boxes, by id. */
     static final String[] NAMES = {
@@ -45,7 +45,7 @@ final class Taijutsu {
             "Grab & throw", "Air Throw", "Air Chase", "Front Lotus", "Hidden Lotus", "Throw tech",
             "Perfect guard", "Parry", "Substitution", "Clash", "Tech recovery", "Combo breaker",
             "Rising Thunder Fist", "Dragon Rise", "Clone assist",
-            "Leaf Iron Grip"};
+            "Leaf Iron Grip", "Crumple Blow"};
 
     /** What each does / what it falls back to when off (the hover text), by id. */
     static final String[] INFO = {
@@ -87,7 +87,8 @@ final class Taijutsu {
             "Rising key: crouch dash and a launching uppercut",
             "Sneak + Rising key: an invincible rising uppercut",
             "Clone key: a shadow clone kicks them up or holds them",
-            "Left hand on their throat, 10 fast punches to the gut, the last one sends them flying. No pursuit"};
+            "Left hand on their throat, 10 fast punches to the gut, the last one sends them flying. No pursuit",
+            "Charged punch on the ground: a hook to the stomach, they fold and drop to one knee for 1-1.8 s. Your next hit +25% frees them. No launch"};
 
     /** The input each move uses: two moves with the same input can't both be on (the tab refuses), by id. */
     static final String[] INPUT = {
@@ -104,10 +105,11 @@ final class Taijutsu {
             "Sneak right before a hit", "Tap forward right before a hit", "Perfect guard up close",
             "Automatic (punching at the same moment)", "Jump right before landing", "Breaker key while being hit",
             "Rising key", "Sneak + Rising key", "Clone key",
-            "Grab key on someone standing"};
+            "Grab key on someone standing",
+            "Charged punch on the ground"};
 
     /** New moves that take an old move's input start OFF (stored bits are flipped against this). */
-    static final long DEFAULT_OFF = 1L << IRON_GRIP;
+    static final long DEFAULT_OFF = 1L << IRON_GRIP | 1L << CRUMPLE;
 
     /**
      * Mechanics, not moves (user 4.301.2: "the mechanics shouldnt be toggleable stuff like clash, counter hit"): always on,
@@ -120,7 +122,7 @@ final class Taijutsu {
     static final String[] BRANCH_NAMES = {"Punches", "Heavy", "Follow-ups", "Movement", "Barrage", "Grabs", "Specials"};
     static final int[][] BRANCHES = {
             {UPPERCUT, SLAM},
-            {HEAVY, SKY, RISING_WIND, EARTH_SPLIT},
+            {HEAVY, CRUMPLE, SKY, RISING_WIND, EARTH_SPLIT},
             {PURSUIT, LION, HURRICANE, WALL_KICK},
             {DASH, STEP, AIR_JUMP, ENTRY, GALE, TORNADO},
             {BARRAGE, RISING_RUSH, BLITZ},

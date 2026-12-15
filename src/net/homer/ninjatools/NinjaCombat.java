@@ -721,6 +721,19 @@ final class NinjaCombat {
     }
 
     /** An entity held still until a game time (hit-stop), then optionally sent flying. */
+    /** Crumple Blow: until when they're down, when it started, which way the blow slid them. */
+    private record Crumple(long until, long start, Vec3 dir) {
+    }
+
+    private static final Map<LivingEntity, Crumple> CRUMPLES = new java.util.WeakHashMap<>();
+    private static final org.apache.logging.log4j.Logger CRUMPLE_LOG = org.apache.logging.log4j.LogManager.getLogger("ninjatools/crumple");
+    /** Down for 20 ticks, up to 36 at full charge (the "crumple" clip is 36 ticks). */
+    private static final int CRUMPLE_TICKS = 20, CRUMPLE_EXTRA = 16;
+    /** The blow slides them back (to ~2 blocks, so they show past you in F5) for this many ticks, then they're held. */
+    private static final int CRUMPLE_SLIDE = 4;
+    private static final double CRUMPLE_PUSH = 0.42D;
+    private static final float CRUMPLE_HIT_DAMAGE = 1.25F;
+
     private record Freeze(Entity entity, long until, Vec3 launch) {
     }
 
@@ -1167,7 +1180,10 @@ final class NinjaCombat {
             if (source.m_7640_() == attacker) {
                 momentum(attacker, state(attacker), target, event);
             }
-            counterOrPunish(attacker, target, event);
+            // Crumple Blow follow-up: its own bonus instead of Counter/Punish (they don't stack).
+            if (!(source.m_7640_() == attacker && crumpleHit(attacker, target, event))) {
+                counterOrPunish(attacker, target, event);
+            }
             if (Kits.highChakra(attacker)) {
                 event.setAmount(event.getAmount() * Kits.CHAKRA_BODY_DAMAGE);
             }
@@ -3101,6 +3117,9 @@ final class NinjaCombat {
     /** Whatever anyone had going on this player stops: holds, launches, lotuses, grabs, chases, the Ultimate. */
     private static void breakFree(ServerPlayer player) {
         FREEZES.removeIf(f -> f.entity() == player);
+        if (CRUMPLES.remove(player) != null) {
+            endCrumple(player, true);
+        }
         SPIKES.removeIf(sp -> sp.entity() == player);
         LAUNCHES.removeIf(l -> l.entity == player);
         for (State a : STATES.values()) {
@@ -6545,6 +6564,121 @@ final class NinjaCombat {
         player.m_5661_(Component.m_237113_(full ? "FULL POWER CHOP!" : "Overhead chop").m_130940_(ChatFormatting.GOLD), true);
     }
 
+    /**
+     * Crumple Blow (4.306.0, Taijutsu tree, off by default): a short hook into the stomach. No launch: they slide back a
+     * little, fold and drop to one knee, stunned 20-36 ticks (by charge). The next direct hit on them does +25%
+     * ("CRUMPLE HIT!") and frees them; it doesn't stack with Counter/Punish. Only crumples on a hit that went through
+     * (a parry, perfect guard, dodge or Flow cancels it). Logged as "[ninjatools/crumple]".
+     */
+    private static void crumpleBlow(ServerPlayer player, State s, float charge) {
+        LivingEntity target = findTarget(player, 4.0D);
+        if (target == null) {
+            effects(player, ParticleTypes.f_123796_, 6, SoundEvents.f_12317_, 1.0F, 0.7F);
+            whiff(player, s);
+            return;
+        }
+        if (tryKickClash(player, target, charge)) {
+            return;
+        }
+        s.combo = 0;
+        s.pendingTick = -1L;
+        animate(player, "ninjatools:crumple_blow", 1.0F);
+        float damage = moveAttack(player) * (1.5F + 1.5F * charge);
+        s.breaking = true;
+        boolean hit = target.m_6469_(player.m_269291_().m_269075_(player), damage);
+        s.breaking = false;
+        // m_6469_ is still true when the hit put them down (KO) or into Flow (damage zeroed inside it): no crumple then.
+        if (!hit || !target.m_6084_() || KO.downed(target) || inFlow(target)) {
+            CRUMPLE_LOG.info("{} Crumple blow on {}: no crumple ({})", player.m_7755_().getString(), target.m_7755_().getString(),
+                    !hit ? "the hit didn't go through" : !target.m_6084_() ? "dead" : KO.downed(target) ? "knocked down" : "Flow");
+            return;
+        }
+        // No launch: drop the momentum push and any hit-stop hold, this move moves them itself.
+        PUSHES.removeIf(p -> p.entity() == target);
+        unfreeze(target);
+        int ticks = CRUMPLE_TICKS + Math.round(CRUMPLE_EXTRA * charge);
+        Vec3 dir = flatDir(player, target);
+        CRUMPLES.put(target, new Crumple(now(target) + ticks, now(target), dir));
+        Hitstun.stun(target, ticks);
+        target.m_7292_(new MobEffectInstance(MobEffects.f_19597_, ticks, 6, false, false));
+        target.m_20334_(dir.f_82479_ * CRUMPLE_PUSH, Math.min(target.m_20184_().f_82480_, 0.0D), dir.f_82481_ * CRUMPLE_PUSH);
+        target.f_19864_ = true;
+        animate(target, "ninjatools:crumple", 1.0F);
+        HitSounds.heavy(target, charge);
+        ((ServerLevel) target.m_9236_()).m_8767_(ParticleTypes.f_123766_, target.m_20185_(), target.m_20186_() + target.m_20206_() * 0.45D,
+                target.m_20189_(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+        ring(target, ParticleTypes.f_123796_, 0.15D);
+        shakeBoth(player, target, 0.5F + 0.5F * charge);
+        player.m_5661_(Component.m_237113_(charge >= 1.0F ? "FULL POWER CRUMPLE BLOW!" : "Crumple blow").m_130940_(ChatFormatting.GOLD), true);
+        CRUMPLE_LOG.info("{} Crumple blow on {}: {} dmg, crumpled for {} ticks", player.m_7755_().getString(), target.m_7755_().getString(),
+                String.format("%.1f", damage), ticks);
+    }
+
+    /** A direct hit on someone crumpled: +25%, "CRUMPLE HIT!", they're free. True when it used the crumple. */
+    private static boolean crumpleHit(ServerPlayer attacker, LivingEntity target, LivingHurtEvent event) {
+        Crumple c = CRUMPLES.get(target);
+        if (c == null || now(target) >= c.until() || now(target) == c.start()) {
+            return false;
+        }
+        CRUMPLES.remove(target);
+        endCrumple(target, true);
+        event.setAmount(event.getAmount() * CRUMPLE_HIT_DAMAGE);
+        hitText(attacker, target, Component.m_237113_("CRUMPLE HIT!").m_130944_(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        HitSounds.crack(target);
+        CRUMPLE_LOG.info("{} crumple hit on {} ({} ticks left)", attacker.m_7755_().getString(), target.m_7755_().getString(),
+                c.until() - now(target));
+        return true;
+    }
+
+    /** Lets them get up: the clip, our slowness and (when hit again) the stun go. */
+    private static void endCrumple(LivingEntity t, boolean hitAgain) {
+        try {
+            // Only our clip: an escape (a red parry) may already be playing its own.
+            if (CustomAnimations.isPlaying(t, "ninjatools:crumple")) {
+                CustomAnimations.stopAnimation(t);
+            }
+        } catch (Throwable ignored) {
+            // ShinobiCraft's animation code changed: the clip just runs out.
+        }
+        MobEffectInstance slow = t.m_21124_(MobEffects.f_19597_);
+        if (slow != null && slow.m_19564_() == 6) {
+            t.m_21195_(MobEffects.f_19597_);
+        }
+        if (hitAgain) {
+            Hitstun.clear(t);
+        }
+    }
+
+    /** Crumpled: slide back for CRUMPLE_SLIDE ticks, then held in place (falling still works) until it ends. */
+    private static void tickCrumples() {
+        if (CRUMPLES.isEmpty()) {
+            return;
+        }
+        Iterator<Map.Entry<LivingEntity, Crumple>> it = CRUMPLES.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<LivingEntity, Crumple> e = it.next();
+            LivingEntity t = e.getKey();
+            Crumple c = e.getValue();
+            long now = now(t);
+            if (!t.m_6084_() || t.m_213877_() || KO.downed(t)) {
+                // Gone or knocked down: just forget it (stopping the clip would also stop the downed pose).
+                it.remove();
+                continue;
+            }
+            // Over, or they got out (Combo Breaker, a red parry or a Flow dodge clear the stun).
+            if (now >= c.until() || inFlow(t) || !Hitstun.stunned(t)) {
+                it.remove();
+                endCrumple(t, false);
+                CRUMPLE_LOG.info("{} got up{}", t.m_7755_().getString(), now >= c.until() ? "" : " early (escaped)");
+                continue;
+            }
+            if (now - c.start() >= CRUMPLE_SLIDE) {
+                t.m_20334_(0.0D, Math.min(t.m_20184_().f_82480_, 0.0D), 0.0D);
+                t.f_19864_ = true;
+            }
+        }
+    }
+
     private static void heavyPunch(ServerPlayer player, State s, float charge) {
         s.lastBigHit = now(player);
         player.m_21011_(InteractionHand.MAIN_HAND, true);
@@ -6608,6 +6742,11 @@ final class NinjaCombat {
         // Taijutsu tab: Sky Launcher / Leaf Rising Wind off = a normal heavy punch; the heavy punch off = nothing.
         boolean skyOn = (!player.m_20096_() || player.m_6144_()) && Taijutsu.on(player, Taijutsu.SKY);
         boolean risingOn = !skyOn && player.m_20096_() && !player.m_6144_() && player.m_20142_() && Taijutsu.on(player, Taijutsu.RISING_WIND);
+        // Crumple Blow (Taijutsu tree; takes the heavy punch's input, so only one of them is on): on the ground only.
+        if (!lightning && !giant && !skyOn && !risingOn && player.m_20096_() && Taijutsu.on(player, Taijutsu.CRUMPLE)) {
+            crumpleBlow(player, s, charge);
+            return;
+        }
         if (!lightning && !giant && !skyOn && !risingOn && !Taijutsu.on(player, Taijutsu.HEAVY)) {
             return;
         }
@@ -7622,6 +7761,7 @@ final class NinjaCombat {
         tickSpikes();
         tickPillars();
         tickKickClashes();
+        tickCrumples();
         List<Freeze> done = new ArrayList<>();
         for (Freeze f : FREEZES) {
             Entity e = f.entity();
