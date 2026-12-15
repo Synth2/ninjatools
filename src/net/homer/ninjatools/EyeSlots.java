@@ -126,6 +126,23 @@ final class EyeSlots {
         }
     }
 
+    /** Clans: empties every (not active) eye slot whose eye `bad` says no to; returns how many. The active eye is on the head (inventory). */
+    static int removeFromSlots(ServerPlayer p, java.util.function.Predicate<ItemStack> bad) {
+        CompoundTag d = data(p);
+        int n = 0;
+        for (int side : new int[] {LEFT, RIGHT}) {
+            ItemStack s = slot(d, side);
+            if (!s.m_41619_() && bad.test(s)) {
+                setSlot(d, side, ItemStack.f_41583_);
+                n++;
+            }
+        }
+        if (n > 0) {
+            save(p, d);
+        }
+        return n;
+    }
+
     static int active(CompoundTag d) {
         return d.m_128451_("A");
     }

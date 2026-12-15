@@ -3092,10 +3092,17 @@ public final class NinjaToolsClient {
         }
     }
 
-    /** Clans (Clans.java): a card per clan with its passives and clan-only locks, Join / Leave; switch any time. */
+    /**
+     * Clans (Clans.java): a card per clan with its passives and clan-only locks, Join / Leave; switch any time.
+     * 4.308.0 (6 clans): two columns when the screen is wide enough, row heights fit the taller card.
+     */
     private static final class ClansScreen extends TabScreen {
-        private static final int CARD_W = 340;
+        private static final int CARD_W = 330;
+        private static final int GAP = 8;
         private static final int LINE = 11;
+        private static final int TOP = 56;
+        /** Scrolled down this far when the cards don't fit (one column, big GUI scale). */
+        private static int scroll;
 
         ClansScreen() {
             super(Component.m_237113_("Clans"));
@@ -3107,19 +3114,71 @@ public final class NinjaToolsClient {
         }
 
         private int cardH(int id) {
-            return 22 + (Clans.PASSIVES[id].length + Clans.LOCKS[id].length + 2) * LINE + 6;
+            int locks = Clans.LOCKS[id].length;
+            return 22 + (Clans.PASSIVES[id].length + 1 + (locks > 0 ? locks + 1 : 0)) * LINE + 6;
+        }
+
+        /** 88 = TabScreen.SIDE (the tab list on the left). */
+        private int cols() {
+            return this.f_96543_ - 88 >= CARD_W * 2 + GAP + 20 ? 2 : 1;
+        }
+
+        /** Top-left corner of a card: {x, y}. */
+        private int[] at(int id) {
+            int cols = cols();
+            int i = id - 1;
+            int col = i % cols;
+            int row = i / cols;
+            int left = cx() - (cols * CARD_W + (cols - 1) * GAP) / 2;
+            int y = TOP - scroll;
+            for (int r = 0; r < row; r++) {
+                y += rowH(r, cols) + GAP;
+            }
+            return new int[] {left + col * (CARD_W + GAP), y};
+        }
+
+        private int maxScroll() {
+            int cols = cols();
+            int h = 0;
+            for (int r = 0; r * cols + 1 < Clans.NAMES.length; r++) {
+                h += rowH(r, cols) + GAP;
+            }
+            return Math.max(0, TOP + h - this.f_96544_);
+        }
+
+        @Override
+        public boolean m_6050_(double mouseX, double mouseY, double delta) {
+            int was = scroll;
+            scroll = Math.max(0, Math.min(maxScroll(), scroll - (int) Math.round(delta * 14)));
+            if (scroll != was) {
+                m_232761_();
+            }
+            return true;
+        }
+
+        private int rowH(int row, int cols) {
+            int h = 0;
+            for (int c = 0; c < cols; c++) {
+                int id = 1 + row * cols + c;
+                if (id < Clans.NAMES.length) {
+                    h = Math.max(h, cardH(id));
+                }
+            }
+            return h;
         }
 
         @Override
         void content() {
-            int x = cx() - CARD_W / 2;
-            int y = 58;
+            scroll = Math.max(0, Math.min(maxScroll(), scroll));
             for (int id = 1; id < Clans.NAMES.length; id++) {
                 int clan = id;
                 boolean mine = Clans.clientClan == id;
+                int[] xy = at(id);
+                if (xy[1] + 6 < TOP) {
+                    continue;   // scrolled up under the header
+                }
                 m_142416_(Button.m_253074_(Component.m_237113_(mine ? "Leave" : "Join"), b -> NinjaNet.sendAction(NinjaNet.CLAN, (float) clan))
-                        .m_252987_(x + CARD_W - 64, y + 6, 56, 16).m_253136_());
-                y += cardH(id) + 8;
+                        .m_252987_(xy[0] + CARD_W - 64, xy[1] + 6, 56, 16).m_253136_());
             }
         }
 
@@ -3130,10 +3189,13 @@ public final class NinjaToolsClient {
             g.m_280137_(this.f_96547_, "Pick a clan: its passives, plus clan-only things. Switch any time.", cx(), 26, 0xAAAAAA);
             int own = Clans.clientClan;
             g.m_280137_(this.f_96547_, "Your clan: " + Clans.NAMES[own], cx(), 40, Clans.COLOURS[own]);
-            int x = cx() - CARD_W / 2;
-            int y = 58;
+            int cols = cols();
+            g.m_280588_(0, TOP - 2, this.f_96543_, this.f_96544_);
             for (int id = 1; id < Clans.NAMES.length; id++) {
-                int h = cardH(id);
+                int[] xy = at(id);
+                int x = xy[0];
+                int y = xy[1];
+                int h = rowH((id - 1) / cols, cols);
                 boolean mine = own == id;
                 g.m_280509_(x, y, x + CARD_W, y + h, mine ? 0xC0142414 : 0xC01A1A22);
                 g.m_280509_(x, y, x + 3, y + h, 0xFF000000 | Clans.COLOURS[id]);
@@ -3142,17 +3204,19 @@ public final class NinjaToolsClient {
                 g.m_280056_(this.f_96547_, "Passives", x + 10, ly, 0xFFAA00, false);
                 ly += LINE;
                 for (String s : Clans.PASSIVES[id]) {
-                    g.m_280056_(this.f_96547_, "+ " + s, x + 14, ly, 0xCCEECC, false);
+                    g.m_280056_(this.f_96547_, (s.startsWith(" ") ? "  " : "+ ") + s.trim(), x + 14, ly, 0xCCEECC, false);
                     ly += LINE;
                 }
-                g.m_280056_(this.f_96547_, "Only for this clan", x + 10, ly, 0xFFAA00, false);
-                ly += LINE;
-                for (String s : Clans.LOCKS[id]) {
-                    g.m_280056_(this.f_96547_, "- " + s, x + 14, ly, 0xEECCAA, false);
+                if (Clans.LOCKS[id].length > 0) {
+                    g.m_280056_(this.f_96547_, "Only for this clan", x + 10, ly, 0xFFAA00, false);
                     ly += LINE;
+                    for (String s : Clans.LOCKS[id]) {
+                        g.m_280056_(this.f_96547_, "- " + s, x + 14, ly, 0xEECCAA, false);
+                        ly += LINE;
+                    }
                 }
-                y += h + 8;
             }
+            g.m_280618_();
             super.m_88315_(g, mouseX, mouseY, partialTick);
         }
     }
@@ -3669,6 +3733,18 @@ public final class NinjaToolsClient {
             String shoot = k(SHOOT_BALL);
             String awaken = k(AWAKEN);
             return new String[][] {
+                    {"Clans update", null},
+                    {"5 new clans", "Clans tab: Uchiha, Hyuga, Uzumaki, Nara, Akimichi (and Senju). Join one, switch any time"},
+                    {"Uchiha", "born with the Sharingan; Fire Release 25% cheaper; +10% damage with a Sharingan on"},
+                    {"Hyuga", "born with the Byakugan; Gentle Fist: bare-handed hits drain 4% of their chakra, half to you; bare hands +10%"},
+                    {"Uzumaki", "+25% max health; chakra recovers in battle; born with the Sealing Chains scroll, which costs half"},
+                    {"Nara", "born with the Shadow Imitation scroll, which costs half; standing still recovers chakra fast"},
+                    {"Akimichi", "born with the Multi-Size scroll, which costs half; +20% max health, hard to knock back; food restores chakra"},
+                    {"Clan gifts", "the item you're born with only works in your clan: leave and it's taken back"},
+                    {"Yin-Yang Release: Eclipse", "Ultimates > Elements (Yin + Yang Release, full meter, " + sup + "): two suns over whoever you face, "
+                            + "the sky goes dark, they pull everyone in and merge into an eclipse that pours down as a pillar of light"},
+                    {"Crumple Blow", "Taijutsu tab, under Heavy (turn Heavy punch off): a charged gut punch on the ground, they slide back "
+                            + "and drop to a knee; your next hit does +25%"},
                     {"Team Ultimate", null},
                     {"Parent and Child Rasengan", "Ultimates > Team. You and a teammate side by side, both with a Rasengan out and full meter: one presses " + sup
                             + " on an enemy, the other presses " + sup + " within 2s. Your Rasengans merge into one giant ball, Flying Thunder God puts you both above them and you drive it down together. Solo: on a training dummy, a shadow clone joins you"},
