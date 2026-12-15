@@ -58,8 +58,9 @@ final class YinYangEclipse {
     static final double PULL_R = 14.0D;
     static final double HIT_R = 10.0D;
     private static final double REACH = 40.0D;
-    private static final float DRAIN_RAW = 3.0F;
-    private static final float IMPACT_RAW = 50.0F;
+    /** Shares of the target's max health, like the other big Ultimates (Kirin's impact 0.4); the jutsu formula did 17 of 520 (4.307.1). */
+    private static final float DRAIN_SHARE = 0.02F;
+    private static final float IMPACT_SHARE = 0.4F;
     private static final double SEND = 160.0D;
 
     private static final class Ult {
@@ -200,7 +201,7 @@ final class YinYangEclipse {
             e.m_7292_(new MobEffectInstance(MobEffects.f_19597_, 10, u.age >= MERGE ? 3 : 1, false, false));
             if (drain) {
                 e.f_19802_ = 0;
-                NinjaCombat.asUltimate(u.p, () -> e.m_6469_(ItemJutsu.causeJutsuDamageBypassArmor(u.p, u.p), PvpMelee.jutsuShare(e, DRAIN_RAW)));
+                NinjaCombat.asUltimate(u.p, () -> e.m_6469_(ItemJutsu.causeJutsuDamageBypassArmor(u.p, u.p), Math.max(1.0F, PvpMelee.share(e, DRAIN_SHARE))));
             }
         }
     }
@@ -216,7 +217,7 @@ final class YinYangEclipse {
             Vec3 out = new Vec3(e.m_20185_() - u.ground.f_82479_, 0.0D, e.m_20189_() - u.ground.f_82481_);
             out = out.m_82556_() < 1.0E-4D ? Vec3.f_82478_ : out.m_82541_();
             e.f_19802_ = 0;
-            NinjaCombat.asUltimate(u.p, () -> e.m_6469_(ItemJutsu.causeJutsuDamage(u.p, u.p), PvpMelee.jutsuShare(e, IMPACT_RAW)));
+            NinjaCombat.asUltimate(u.p, () -> e.m_6469_(ItemJutsu.causeJutsuDamageBypassArmor(u.p, u.p), Math.max(8.0F, PvpMelee.share(e, IMPACT_SHARE))));
             NinjaCombat.freeze(e, 1, new Vec3(out.f_82479_ * 1.1D, 0.75D, out.f_82481_ * 1.1D));
         }
         LOG.info("pillar hit {} at {}", u.hit.size(), u.ground);
