@@ -58,7 +58,9 @@ final class EyeSlotsClient {
 
     static void init(IEventBus modBus) {
         modBus.addListener(EventPriority.NORMAL, false, EntityRenderersEvent.AddLayers.class, EyeSlotsClient::onAddLayers);
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGH, false, RenderPlayerEvent.Pre.class, EyeSlotsClient::onPre);
+        // LOWEST: only once nobody cancels the draw (ShinobiCraft cancels it for invisible players at NORMAL, and a
+        // cancelled draw never gets a Post to put the eye back; 4.305.1).
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, RenderPlayerEvent.Pre.class, EyeSlotsClient::onPre);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, RenderPlayerEvent.Post.class, EyeSlotsClient::onPost);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, RenderGuiEvent.Post.class, EyeSlotsClient::onGui);
     }

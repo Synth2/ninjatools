@@ -599,6 +599,11 @@ public class NinjaTools {
         }
     }
 
+    /** An item entity we drop ourselves (not a jutsu's terrain drop): the block-drop cleaner leaves it. */
+    static void keepItem(net.minecraft.world.entity.Entity item) {
+        KEEP_ITEMS.add(item);
+    }
+
     private static void onItemToss(ItemTossEvent event) {
         KEEP_ITEMS.add(event.getEntity());
     }

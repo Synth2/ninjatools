@@ -114,11 +114,29 @@ final class Unmaking {
                 restoreSaved(p);
             }
         });
+        // A respawn or the End exit makes a new player: carry the "still unmade" record over, so a crash before the
+        // item reforms can still give it back at the next login (4.305.1).
+        MinecraftForge.EVENT_BUS.addListener((PlayerEvent.Clone e) -> {
+            CompoundTag old = e.getOriginal().getPersistentData();
+            if (old.m_128441_(KEY)) {
+                e.getEntity().getPersistentData().m_128365_(KEY, old.m_128437_(KEY, Tag.f_178203_).m_6426_());
+            }
+        });
         MinecraftForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
             for (Taken t : new ArrayList<>(TAKEN)) {
                 giveBack(t, "server stopping");
             }
             TAKEN.clear();
+            // Game times are per world: a cooldown from another world means nothing here (4.305.1).
+            READY_AT.clear();
+        });
+        // A mob that was unloaded (or changed dimension) mid-Unmaking keeps the item in its own data: back in its hand
+        // when it comes back (4.305.1).
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.entity.EntityJoinLevelEvent e) -> {
+            if (!e.getLevel().m_5776_() && e.getEntity() instanceof LivingEntity mob && !(mob instanceof ServerPlayer)
+                    && mob.getPersistentData().m_128441_(KEY)) {
+                restoreMob(mob);
+            }
         });
     }
 
@@ -238,6 +256,8 @@ final class Unmaking {
             LOG.info("{} -> {}: nothing to unmake", p.m_7755_().getString(), target.m_7755_().getString());
             return false;
         }
+        // Tracked before the hit: if the hit kills, onDeath gives it back before the death drops (4.305.1: it was lost).
+        TAKEN.add(t);
         target.f_19802_ = 0;
         target.m_6469_(ItemJutsu.causeJutsuDamage(p, p), PvpMelee.jutsuShare(target, 4.0F));
         NinjaCombat.freeze(target, 4, null);
@@ -247,7 +267,6 @@ final class Unmaking {
             b.setJutsuCooldown(release, je, COOLDOWN);
         }
         Cooldowns.start(p, "Unmaking", COOLDOWN);
-        TAKEN.add(t);
         Vec3 hand = target.m_20182_().m_82520_(0.0D, target.m_20206_() * 0.55D, 0.0D);
         NinjaNet.yinYangErase(level, YinYangClient.UNMAKE, hand, 96.0D);
         NinjaCombat.scSound(level, hand, "hiding_in_ash", SoundEvents.f_12331_, 1.2F, 1.2F);
@@ -283,7 +302,9 @@ final class Unmaking {
             return null;
         }
         e.m_8061_(EquipmentSlot.MAINHAND, ItemStack.f_41583_);
-        return new Taken(e, held, MOB_HAND, 0, now + GONE, nextUid++);
+        Taken t = new Taken(e, held, MOB_HAND, 0, now + GONE, nextUid++);
+        writeSaved(e, t);
+        return t;
     }
 
     private static void onServerTick(TickEvent.ServerTickEvent event) {
@@ -292,7 +313,19 @@ final class Unmaking {
         }
         for (Iterator<Taken> it = TAKEN.iterator(); it.hasNext(); ) {
             Taken t = it.next();
-            if (t.victim.m_9236_().m_46467_() >= t.back || t.victim.m_213877_() && !(t.victim instanceof ServerPlayer)) {
+            if (t.victim.m_213877_() && !(t.victim instanceof ServerPlayer)) {
+                it.remove();
+                net.minecraft.world.entity.Entity.RemovalReason why = t.victim.m_146911_();
+                if (why == net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK
+                        || why == net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_WITH_PLAYER
+                        || why == net.minecraft.world.entity.Entity.RemovalReason.CHANGED_DIMENSION) {
+                    // Saved with the item in its data (restoreMob puts it back when it loads again).
+                    LOG.info("{} left with its {} still unmade ({}): back when it loads", t.victim.m_7755_().getString(),
+                            t.stack.m_41786_().getString(), why);
+                } else {
+                    giveBack(t, "removed");
+                }
+            } else if (t.victim.m_9236_().m_46467_() >= t.back) {
                 it.remove();
                 giveBack(t, "time up");
             }
@@ -302,7 +335,7 @@ final class Unmaking {
     private static void onDeath(LivingDeathEvent event) {
         for (Iterator<Taken> it = TAKEN.iterator(); it.hasNext(); ) {
             Taken t = it.next();
-            if (t.victim == event.getEntity()) {
+            if (same(t.victim, event.getEntity())) {
                 it.remove();
                 giveBack(t, "died");
             }
@@ -312,11 +345,16 @@ final class Unmaking {
     private static void giveBackAll(ServerPlayer p, String why) {
         for (Iterator<Taken> it = TAKEN.iterator(); it.hasNext(); ) {
             Taken t = it.next();
-            if (t.victim == p) {
+            if (same(t.victim, p)) {
                 it.remove();
                 giveBack(t, why);
             }
         }
+    }
+
+    /** The same player even across a respawn or the End exit (new entity, same UUID); any other entity by identity. */
+    private static boolean same(LivingEntity a, net.minecraft.world.entity.Entity b) {
+        return a == b || a instanceof ServerPlayer && b instanceof ServerPlayer && a.m_20148_().equals(b.m_20148_());
     }
 
     /** Back where it was if that's free, else into the inventory, else dropped at their feet. */
@@ -324,22 +362,40 @@ final class Unmaking {
         LivingEntity e = t.victim;
         ItemStack s = t.stack;
         boolean placed = false;
+        if (e instanceof ServerPlayer old) {
+            // The player as they are now (a respawn or the End exit makes a new ServerPlayer; 4.305.1).
+            ServerPlayer now = old.m_20194_() == null ? null : old.m_20194_().m_6846_().m_11259_(old.m_20148_());
+            if (now == null) {
+                // Offline: it stays in their saved data, restoreSaved gives it back when they log in.
+                LOG.info("{}'s {} kept for their next login ({})", old.m_7755_().getString(), s.m_41786_().getString(), why);
+                return;
+            }
+            e = now;
+        }
         if (e instanceof ServerPlayer v) {
             Inventory inv = v.m_150109_();
             if (t.slot >= 0 && t.slot < inv.m_6643_() && inv.m_8020_(t.slot).m_41619_()) {
                 inv.m_6836_(t.slot, s);
                 placed = true;
             } else {
-                placed = inv.m_36054_(s);
+                // add() is true even when only part fits and leaves the rest in s: placed only if all of it went in,
+                // the rest is dropped below (4.305.1).
+                inv.m_36054_(s);
+                placed = s.m_41619_();
             }
             clearSaved(v, t.uid);
         } else if (t.from == MOB_HAND && e.m_6084_() && e.m_6844_(EquipmentSlot.MAINHAND).m_41619_()) {
             e.m_8061_(EquipmentSlot.MAINHAND, s);
             placed = true;
         }
+        if (!(e instanceof ServerPlayer)) {
+            clearSaved(e, t.uid);
+        }
         if (!placed && !s.m_41619_()) {
             ItemEntity drop = new ItemEntity(e.m_9236_(), e.m_20185_(), e.m_20186_() + 0.5D, e.m_20189_(), s.m_41777_());
             drop.m_32010_(10);
+            // Not a jutsu's terrain drop: the block-drop cleaner must leave it (a block item was deleted; 4.305.1).
+            NinjaTools.keepItem(drop);
             e.m_9236_().m_7967_(drop);
         }
         if (e.m_9236_() instanceof ServerLevel level && e.m_6084_()) {
@@ -353,11 +409,11 @@ final class Unmaking {
 
     // ---- crash safety: what's taken from a player is also in their own saved data until it's back ----
 
-    private static ListTag saved(ServerPlayer v) {
+    private static ListTag saved(LivingEntity v) {
         return v.getPersistentData().m_128437_(KEY, Tag.f_178203_);
     }
 
-    private static void writeSaved(ServerPlayer v, Taken t) {
+    private static void writeSaved(LivingEntity v, Taken t) {
         ListTag list = saved(v);
         CompoundTag tag = new CompoundTag();
         tag.m_128365_("item", t.stack.m_41739_(new CompoundTag()));
@@ -367,7 +423,7 @@ final class Unmaking {
         v.getPersistentData().m_128365_(KEY, list);
     }
 
-    private static void clearSaved(ServerPlayer v, long uid) {
+    private static void clearSaved(LivingEntity v, long uid) {
         ListTag list = saved(v);
         list.removeIf(x -> x instanceof CompoundTag c && c.m_128454_("uid") == uid);
         if (list.isEmpty()) {
@@ -377,14 +433,44 @@ final class Unmaking {
         }
     }
 
+    /**
+     * A mob loaded (after its chunk unloaded or a crash) or arrived from another dimension (its copy joins before the
+     * original is removed) with items still unmade in its data: each one back now, first into its hand, the rest
+     * dropped. A matching live entry (the original's, mid-dimension change) is taken over so it can't come back twice.
+     */
+    private static void restoreMob(LivingEntity mob) {
+        List<CompoundTag> list = new ArrayList<>();
+        for (Tag x : saved(mob)) {
+            if (x instanceof CompoundTag c) {
+                list.add(c);
+            }
+        }
+        for (CompoundTag tag : list) {
+            long uid = tag.m_128454_("uid");
+            TAKEN.removeIf(t -> t.uid == uid);
+            ItemStack s = ItemStack.m_41712_(tag.m_128469_("item"));
+            if (s.m_41619_()) {
+                clearSaved(mob, uid);
+                continue;
+            }
+            giveBack(new Taken(mob, s, MOB_HAND, 0, 0L, uid), "restored on load");
+        }
+    }
+
     /** Logged in with items still recorded as taken (the server went down mid-Unmaking): give them back now. */
     private static void restoreSaved(ServerPlayer v) {
         if (!v.getPersistentData().m_128441_(KEY)) {
             return;
         }
-        ListTag list = saved(v);
+        // A copy: giveBack -> clearSaved removes from the saved list while we go through it (it skipped every other one).
+        List<CompoundTag> list = new ArrayList<>();
+        for (Tag x : saved(v)) {
+            if (x instanceof CompoundTag c) {
+                list.add(c);
+            }
+        }
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag tag = list.m_128728_(i);
+            CompoundTag tag = list.get(i);
             long uid = tag.m_128454_("uid");
             boolean live = false;
             for (Taken t : TAKEN) {

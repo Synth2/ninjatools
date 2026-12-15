@@ -147,13 +147,27 @@ final class Clans {
 
     private static void leave(ServerPlayer p, int clan) {
         if (clan == SENJU) {
-            Inventory inv = p.m_150109_();
-            for (int i = 0; i < inv.m_6643_(); i++) {
-                ItemStack s = inv.m_8020_(i);
-                if (s.m_41720_() == ItemMokuton.block() && s.m_41783_() != null && s.m_41783_().m_128471_(GIFT)) {
-                    inv.m_6836_(i, ItemStack.f_41583_);
-                    LOG.info("{}: gifted Wood Release taken back", p.m_7755_().getString());
-                }
+            takeBackGifts(p);
+        }
+    }
+
+    /**
+     * The Senju gift only works for a Senju: taken out of the inventory of anyone else. Run on leaving and every second
+     * (4.305.1: one put in a chest before leaving came back out later, and rejoining gave a second one).
+     */
+    private static void takeBackGifts(ServerPlayer p) {
+        takeBackGifts(p, 0);
+    }
+
+    /** Takes back every gifted Wood Release after the first `keep` (a Senju keeps one: a stashed old gift is a spare). */
+    private static void takeBackGifts(ServerPlayer p, int keep) {
+        Inventory inv = p.m_150109_();
+        int seen = 0;
+        for (int i = 0; i < inv.m_6643_(); i++) {
+            ItemStack s = inv.m_8020_(i);
+            if (s.m_41720_() == ItemMokuton.block() && s.m_41783_() != null && s.m_41783_().m_128471_(GIFT) && ++seen > keep) {
+                inv.m_6836_(i, ItemStack.f_41583_);
+                LOG.info("{}: gifted Wood Release taken back{}", p.m_7755_().getString(), keep > 0 ? " (a spare)" : "");
             }
         }
     }
@@ -194,6 +208,10 @@ final class Clans {
             apply(p);
         }
         boolean senju = clan(p) == SENJU;
+        if (p.f_19797_ % 20 == 0) {
+            // Not Senju: no gift. Senju: one (leaving + rejoining with the old one stashed gave a second one).
+            takeBackGifts(p, senju ? 1 : 0);
+        }
         if (senju && p.f_19797_ % REGEN_EVERY == 0 && p.m_6084_() && p.m_21223_() < p.m_21233_()) {
             p.m_5634_(p.m_21233_() * REGEN);
         }

@@ -123,6 +123,10 @@ final class AirSliceClient {
             flyTick();
             return;
         }
+        // Left the world: hidden ids mean nothing in the next one (game times differ; 4.305.1).
+        if (Minecraft.m_91087_().f_91073_ == null && !HIDDEN.isEmpty()) {
+            HIDDEN.clear();
+        }
         if (TRAILS.isEmpty()) {
             return;
         }
@@ -178,7 +182,9 @@ final class AirSliceClient {
         if (until == null) {
             return false;
         }
-        if (e.m_9236_().m_46467_() >= until) {
+        // Over, or a stamp from another world's clock (a hide never lasts more than a few seconds).
+        long now = e.m_9236_().m_46467_();
+        if (now >= until || until - now > 200L) {
             HIDDEN.remove(e.m_19879_());
             return false;
         }

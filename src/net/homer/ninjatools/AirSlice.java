@@ -144,6 +144,17 @@ final class AirSlice {
 
     static void init() {
         MinecraftForge.EVENT_BUS.addListener(AirSlice::onServerTick);
+        // Logging out (or the server stopping) mid-slice: visible again BEFORE the player is saved, or they'd load
+        // invisible (Forge fires this at the start of PlayerList.remove, before the save; 4.305.1).
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent.class, e -> {
+            for (Iterator<Slice> it = SLICES.iterator(); it.hasNext(); ) {
+                Slice s = it.next();
+                if (s.player == e.getEntity()) {
+                    show(s);
+                    it.remove();
+                }
+            }
+        });
         MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, LivingAttackEvent.class, AirSlice::onAttacked);
     }
 

@@ -72,7 +72,13 @@ final class EyeSlots {
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, false, LivingDeathEvent.class, EyeSlots::onDeath);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, LivingHurtEvent.class, EyeSlots::onHurt);
         MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> sync(e.getEntity()));
-        MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent e) -> sync(e.getEntity()));
+        MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent e) -> {
+            // A respawn (death, or the End exit portal) is a new player entity: our modifiers didn't come along,
+            // so forget what was put on and let the next tick put the kept helmet's back (4.305.1).
+            KEPT_IDS.remove(e.getEntity().m_20148_());
+            KEPT_SIG.remove(e.getEntity().m_20148_());
+            sync(e.getEntity());
+        });
         MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> sync(e.getEntity()));
         MinecraftForge.EVENT_BUS.addListener((PlayerEvent.StartTracking e) -> {
             if (e.getTarget() instanceof ServerPlayer target && e.getEntity() instanceof ServerPlayer viewer) {

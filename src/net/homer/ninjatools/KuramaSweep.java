@@ -92,9 +92,9 @@ final class KuramaSweep {
 
     /** From the client's sneak + M1. */
     static void start(ServerPlayer p, LivingEntity target) {
-        if (!Kits.kcm2(p) || busy(p) || !target.m_6084_() || p.m_20270_(target) > REACH + 1.5D) {
-            LOG.info("Tail sweep refused for {}: kcm2 {}, busy {}, distance {}", p.m_7755_().getString(), Kits.kcm2(p), busy(p),
-                    String.format("%.1f", p.m_20270_(target)));
+        if (!Kits.kcm2(p) || busy(p) || !target.m_6084_() || p.m_20270_(target) > REACH + 1.5D || p.m_7307_(target)) {
+            LOG.info("Tail sweep refused for {}: kcm2 {}, busy {}, distance {}, ally {}", p.m_7755_().getString(), Kits.kcm2(p), busy(p),
+                    String.format("%.1f", p.m_20270_(target)), p.m_7307_(target));
             return;
         }
         long now = p.m_9236_().m_46467_();
@@ -120,7 +120,7 @@ final class KuramaSweep {
             Sweep s = it.next();
             s.age++;
             // Reach only matters once the tails land (a target still flying at the click used to cancel it in the windup).
-            if (!s.p.m_6084_() || !s.target.m_6084_() || s.target.m_213877_() || s.p.m_9236_() != s.target.m_9236_()
+            if (!s.p.m_6084_() || s.p.m_213877_() || !s.target.m_6084_() || s.target.m_213877_() || s.p.m_9236_() != s.target.m_9236_()
                     || (s.age > CONTACT && !s.whiffed && s.p.m_20270_(s.target) > ARM_MAX)) {
                 NinjaNet.kuramaSweep(s.p, s.target.m_19879_(), false);
                 LOG.info("Tail sweep stopped at tick {} (target gone or out of reach)", s.age);
