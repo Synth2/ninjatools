@@ -4903,7 +4903,7 @@ final class NinjaCombat {
                 || RasenganChidori.busy(player) || ParentChild.busy(player) || BaryonUltimate.active(player) || ElementUlts.busy(player)
                 || Shurikenjutsu.busy(player) || SharkForm.frenzying(player) || TailedBeastArrow.busy(player)
                 || DoubleRasenshuriken.busy(player) || HeavenlyDrill.busy(player) || WoodDragon.busy(player)
-                || KamuiRaikiri.busy(player) || Byakugo.footBusy(player)) {
+                || KamuiRaikiri.busy(player) || Byakugo.footBusy(player) || YinYangEclipse.busy(player)) {
             return;
         }
         if (pick == Ultimates.INDRA || pick == Ultimates.AUTO && IndraArrow.available(player)) {
@@ -4964,12 +4964,20 @@ final class NinjaCombat {
             Goemon.start(player);
             return;
         }
-        if (s.meter >= 100.0F && pick == Ultimates.YIN_YANG && !YinYangErasure.busy(player)) {
+        if (s.meter >= 100.0F && pick == Ultimates.YIN_YANG && !YinYangErasure.busy(player) && !YinYangEclipse.busy(player)) {
             // The user's own: the white sphere crushed to black, thrown at whoever is in front (or where you look).
             s.meter = 0.0F;
             syncMeter(player, s);
             s.exReadyUntil = -1L;
             YinYangErasure.start(player, findTarget(player, ElementUlts.RANGE));
+            return;
+        }
+        if (s.meter >= 100.0F && pick == Ultimates.ECLIPSE && !YinYangEclipse.busy(player) && !YinYangErasure.busy(player)) {
+            // Mine (team autonomy): two suns over whoever is in front (or where you look), an eclipse, a pillar of light.
+            s.meter = 0.0F;
+            syncMeter(player, s);
+            s.exReadyUntil = -1L;
+            YinYangEclipse.start(player, findTarget(player, ElementUlts.RANGE));
             return;
         }
         if (s.meter >= 100.0F && pick == Ultimates.PERFECT_SUSANOO && MadaraUlt.available(player) && !MadaraUlt.busy(player)) {
@@ -5287,6 +5295,18 @@ final class NinjaCombat {
         ring(target, ParticleTypes.f_123759_, 0.5D);
         sound(target, SoundEvents.f_12314_, 1.0F, 0.7F);
         sound(player, SoundEvents.f_215771_, 0.8F, 0.8F);
+    }
+
+    /** A hit dealt as an Ultimate's (no combo scaling, builds no meter), for Ultimates kept in their own class. */
+    static void asUltimate(ServerPlayer player, Runnable hit) {
+        State s = state(player);
+        boolean was = s.superMode;
+        s.superMode = true;
+        try {
+            hit.run();
+        } finally {
+            s.superMode = was;
+        }
     }
 
     /** The Ultimate's hits: no combo scaling, no meter. */

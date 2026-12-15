@@ -180,7 +180,8 @@ final class YinYangClient {
         speck(x, y, z, spread, burst, white, 1.0F);
     }
 
-    private static void speck(double x, double y, double z, float spread, float burst, boolean white, float scale) {
+    /** Also YinYangEclipseClient (the pillar's burst). */
+    static void speck(double x, double y, double z, float spread, float burst, boolean white, float scale) {
         if (SPECKS.size() >= MAX_SPECKS) {
             return;
         }

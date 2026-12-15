@@ -723,6 +723,7 @@ public final class NinjaToolsClient {
         ByakugoClient.init(modBus);
         GoemonClient.init();
         YinYangClient.init();
+        YinYangEclipseClient.init();
         EyeSlotsClient.init(modBus);
         KamuiClient.init();
         WaterWalkClient.init();

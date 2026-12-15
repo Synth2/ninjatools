@@ -59,6 +59,8 @@ final class Ultimates {
     static final int PERFECT_SUSANOO = 38;
     /** The user's own (non-canon): YinYangErasure. */
     static final int YIN_YANG = 39;
+    /** My own non-canon pick (team autonomy, 2026-12-15): YinYangEclipse. */
+    static final int ECLIPSE = 40;
     /** Name, what it needs, and its tab in the menu, by id (the client shows these). */
     static final String[][] INFO = {
             {"Ultimate", "anyone, full meter", "General"},
@@ -101,6 +103,7 @@ final class Ultimates {
             {"Six Paths: Ultra-Big Ball Rasenshuriken", "Six Paths Mode with Kurama's cloak; meets Indra's Arrow (Valley of the End)", "Naruto"},
             {"Perfect Susanoo", "Madara's EMS, full meter", "Uchiha"},
             {"Yin-Yang Release: Erasure", "Yin Release + Yang Release in your inventory, full meter", "Elements"},
+            {"Yin-Yang Release: Eclipse", "Yin Release + Yang Release in your inventory, full meter; over whoever you face", "Elements"},
     };
     /** The menu's tabs, in order. */
     static final String[] CATEGORIES = {"General", "Naruto", "Minato", "Uchiha", "Kakashi", "Hashirama", "Sannin", "Beasts", "Akatsuki", "Elements", "Team"};
@@ -115,7 +118,7 @@ final class Ultimates {
             GOEMON, HEAVENLY_FOOT,
             SAND_FUNERAL, BLUE_CAT, WATER_SPIRAL, VOLCANO, BOIL_RAM, ACID_FLOOD, SCALE_DIVE, TENTACLE_BOMB, CREATION,
             HEART_STAB, SHARK_FRENZY,
-            WATER_SHARK, WATER_DRAGONS, WATER_BEAM, YIN_YANG,
+            WATER_SHARK, WATER_DRAGONS, WATER_BEAM, YIN_YANG, ECLIPSE,
             RASENGAN_CHIDORI, PARENT_CHILD, SEAL, BOMB_ARROW,
     };
 
@@ -160,7 +163,7 @@ final class Ultimates {
             case GOEMON -> Goemon.available(p);
             case HEAVENLY_FOOT -> Byakugo.footAvailable(p);
             case PERFECT_SUSANOO -> MadaraUlt.available(p);
-            case YIN_YANG -> YinYangErasure.available(p);
+            case YIN_YANG, ECLIPSE -> YinYangErasure.available(p);
             default -> false;
         };
     }

@@ -289,6 +289,10 @@ final class NinjaNet {
     record YinYangEraseFx(int target, double x, double y, double z) {
     }
 
+    /** Yin-Yang Release: Eclipse (YinYangEclipseClient): caster id, caster position, ground point, age (-1 = cancelled). */
+    record YinYangEclipseFx(int caster, double cx, double cy, double cz, double gx, double gy, double gz, int age) {
+    }
+
     record TenTailsStage(int id, int stage) {
     }
 
@@ -1330,6 +1334,25 @@ final class NinjaNet {
                     ctx.get().setPacketHandled(true);
                 },
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(89, YinYangEclipseFx.class,
+                (m, buf) -> {
+                    buf.writeInt(m.caster());
+                    buf.writeDouble(m.cx());
+                    buf.writeDouble(m.cy());
+                    buf.writeDouble(m.cz());
+                    buf.writeDouble(m.gx());
+                    buf.writeDouble(m.gy());
+                    buf.writeDouble(m.gz());
+                    buf.writeInt(m.age());
+                },
+                buf -> new YinYangEclipseFx(buf.readInt(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(),
+                        buf.readDouble(), buf.readInt()),
+                (m, ctx) -> {
+                    ctx.get().enqueueWork(() -> YinYangEclipseClient.update(m.caster(), new net.minecraft.world.phys.Vec3(m.cx(), m.cy(), m.cz()),
+                            new net.minecraft.world.phys.Vec3(m.gx(), m.gy(), m.gz()), m.age()));
+                    ctx.get().setPacketHandled(true);
+                },
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(84, YinYangEraseFx.class,
                 (m, buf) -> {
                     buf.writeInt(m.target());
@@ -1812,6 +1835,16 @@ final class NinjaNet {
 
     static void yinYangOrb(ServerPlayer to, int caster, net.minecraft.world.phys.Vec3 c, float r, float dark, int phase, int age) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> to), new YinYangOrbFx(caster, c.f_82479_, c.f_82480_, c.f_82481_, r, dark, phase, age));
+    }
+
+    static void yinYangEclipse(net.minecraft.server.level.ServerLevel level, int caster, net.minecraft.world.phys.Vec3 casterPos,
+                               net.minecraft.world.phys.Vec3 ground, int age, double range) {
+        for (ServerPlayer o : level.m_6907_()) {
+            if (o.m_20182_().m_82554_(ground) < range || o.m_20182_().m_82554_(casterPos) < range) {
+                CHANNEL.send(PacketDistributor.PLAYER.with(() -> o), new YinYangEclipseFx(caster, casterPos.f_82479_, casterPos.f_82480_,
+                        casterPos.f_82481_, ground.f_82479_, ground.f_82480_, ground.f_82481_, age));
+            }
+        }
     }
 
     static void yinYangErase(net.minecraft.server.level.ServerLevel level, int target, net.minecraft.world.phys.Vec3 at, double range) {
