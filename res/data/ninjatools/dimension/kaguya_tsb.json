@@ -1,0 +1,18 @@
+{
+  "type": "ninjatools:kaguya_bright",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "ninjatools:kaguya_tsb",
+      "features": false,
+      "lakes": false,
+      "layers": [
+        {"block": "minecraft:bedrock", "height": 1},
+        {"block": "minecraft:terracotta", "height": 3},
+        {"block": "minecraft:orange_terracotta", "height": 2},
+        {"block": "minecraft:red_sand", "height": 1}
+      ],
+      "structure_overrides": []
+    }
+  }
+}

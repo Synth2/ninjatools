@@ -1,0 +1,26 @@
+{
+  "type": "ninjatools:kaguya_bright",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "ninjatools:kaguya_desert",
+      "features": false,
+      "lakes": false,
+      "layers": [
+        {
+          "block": "minecraft:bedrock",
+          "height": 1
+        },
+        {
+          "block": "minecraft:sandstone",
+          "height": 3
+        },
+        {
+          "block": "minecraft:sand",
+          "height": 3
+        }
+      ],
+      "structure_overrides": []
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "narutomod:custom/totsukasword",
+  "textures": {
+    "0": "narutomod:block/fire_layer_0",
+    "1": "narutomod:block/fire_layer_1"
+  }
+}

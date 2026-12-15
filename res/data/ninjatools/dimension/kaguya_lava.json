@@ -1,0 +1,26 @@
+{
+  "type": "ninjatools:kaguya_lava",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "ninjatools:kaguya_lava",
+      "features": false,
+      "lakes": false,
+      "layers": [
+        {
+          "block": "minecraft:bedrock",
+          "height": 1
+        },
+        {
+          "block": "minecraft:basalt",
+          "height": 2
+        },
+        {
+          "block": "minecraft:lava",
+          "height": 4
+        }
+      ],
+      "structure_overrides": []
+    }
+  }
+}

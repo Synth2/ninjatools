@@ -1,0 +1,18 @@
+{
+  "type": "ninjatools:moon",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "ninjatools:moon",
+      "features": false,
+      "lakes": false,
+      "layers": [
+        { "block": "minecraft:bedrock", "height": 1 },
+        { "block": "minecraft:stone", "height": 56 },
+        { "block": "minecraft:smooth_stone", "height": 4 },
+        { "block": "minecraft:light_gray_concrete_powder", "height": 3 }
+      ],
+      "structure_overrides": []
+    }
+  }
+}

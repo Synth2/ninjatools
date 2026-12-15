@@ -1,0 +1,12 @@
+{
+    "targets": [ "swap", "depthcopy" ],
+    "passes": [
+        {
+            "name": "ninjatools:tsukuyomi_world",
+            "intarget": "minecraft:main",
+            "outtarget": "swap",
+            "auxtargets": [ { "name": "DepthSampler", "id": "depthcopy:depth" } ]
+        },
+        { "name": "blit", "intarget": "swap", "outtarget": "minecraft:main" }
+    ]
+}

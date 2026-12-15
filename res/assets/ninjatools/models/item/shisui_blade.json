@@ -1,0 +1,7 @@
+{
+  "parent": "narutomod:custom/totsukasword",
+  "textures": {
+    "0": "ninjatools:item/shisui_blade_0",
+    "1": "ninjatools:item/shisui_blade_1"
+  }
+}

@@ -1,0 +1,483 @@
+{
+ "scythe_chain": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "narutomod:hidansscythechain",
+    "stream": false
+   }
+  ]
+ },
+ "susanoo_slice": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "ninjatools:slash/greatsword_slash_1",
+    "stream": false,
+    "attenuation_distance": 64
+   },
+   {
+    "name": "ninjatools:slash/greatsword_slash_2",
+    "stream": false,
+    "attenuation_distance": 64
+   },
+   {
+    "name": "ninjatools:slash/katana_slash_horizontal",
+    "stream": false,
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "susanoo_chop": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "ninjatools:slash/katana_slash_vertical",
+    "stream": false,
+    "attenuation_distance": 64
+   },
+   {
+    "name": "ninjatools:slash/slash_heavy_1",
+    "stream": false,
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "susanoo_cleave": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "ninjatools:slash/greatsword_slash_3",
+    "stream": false,
+    "attenuation_distance": 128
+   }
+  ]
+ },
+ "susanoo_cleave_front": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "ninjatools:slash/slash_heavy_1",
+    "stream": false,
+    "attenuation_distance": 96
+   },
+   {
+    "name": "ninjatools:slash/slash_heavy_2",
+    "stream": false,
+    "attenuation_distance": 96
+   },
+   {
+    "name": "ninjatools:slash/zangetsu_blitz_slash_mono",
+    "stream": false,
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "susanoo_spin": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "ninjatools:slash/greatsword_slash_spin",
+    "stream": false,
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "slash_hit": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "ninjatools:slash/katana_hit_impact",
+    "stream": false,
+    "attenuation_distance": 32
+   }
+  ]
+ },
+ "punch": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "ninjatools:punch/jjc_punch_hit1",
+    "stream": false,
+    "attenuation_distance": 24
+   },
+   {
+    "name": "ninjatools:punch/bc_hit_punch",
+    "stream": false,
+    "attenuation_distance": 24
+   },
+   {
+    "name": "ninjatools:nydo/taijutsu_punch",
+    "stream": false,
+    "attenuation_distance": 24
+   },
+   {
+    "name": "ninjatools:nydo/taijutsu_punch_1",
+    "stream": false,
+    "attenuation_distance": 24
+   },
+   {
+    "name": "ninjatools:nydo/taijutsu_punch_2",
+    "stream": false,
+    "attenuation_distance": 24
+   },
+   {
+    "name": "ninjatools:nydo/taijutsu_punch_3",
+    "stream": false,
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "punch_heavy": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "ninjatools:punch/jjc_hit_strong",
+    "stream": false,
+    "attenuation_distance": 32
+   }
+  ]
+ },
+ "guard_perfect": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "ninjatools:punch/jjc_guard_just",
+    "stream": false,
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "kunai_slash": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "ninjatools:slash/katana_slash_diag_l2r",
+    "stream": false,
+    "attenuation_distance": 24
+   },
+   {
+    "name": "ninjatools:slash/katana_slash_diag_r2l",
+    "stream": false,
+    "attenuation_distance": 24
+   },
+   {
+    "name": "ninjatools:slash/slash_1",
+    "stream": false,
+    "attenuation_distance": 24
+   },
+   {
+    "name": "ninjatools:slash/slash_2",
+    "stream": false,
+    "attenuation_distance": 24
+   },
+   {
+    "name": "ninjatools:slash/slash_3",
+    "stream": false,
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "kunai_cut": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "ninjatools:slash/strike_cut_1",
+    "stream": false,
+    "attenuation_distance": 24
+   },
+   {
+    "name": "ninjatools:slash/strike_cut_2",
+    "stream": false,
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "flying_thunder_god": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "ninjatools:nydo/flying_thunder_god",
+    "stream": false,
+    "attenuation_distance": 32
+   }
+  ]
+ },
+ "kcm_activate": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "ninjatools:nydo/kcm_activate",
+    "stream": false,
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "eight_gates_release": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "ninjatools:nydo/eightgatesrelease",
+    "stream": false,
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "mangekyo_activate": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "ninjatools:nydo/mangekyou_activate",
+    "stream": false,
+    "attenuation_distance": 32
+   }
+  ]
+ },
+ "rinnegan_open": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "ninjatools:nydo/rinnegan_open",
+    "stream": false,
+    "attenuation_distance": 32
+   }
+  ]
+ },
+ "sharingan_reveal": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "ninjatools:nydo/cinematic_sharingan_reveal",
+    "stream": false,
+    "attenuation_distance": 32
+   }
+  ]
+ },
+ "tsukuyomi": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "ninjatools:nydo/tsukuyomi",
+    "stream": false,
+    "attenuation_distance": 32
+   }
+  ]
+ },
+ "susanoo_skeleton": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "ninjatools:nydo/susanoo_skeleton",
+    "stream": false,
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "susanoo_complete": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "ninjatools:nydo/susanoo_complete",
+    "stream": false,
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "susanoo_perfect": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "ninjatools:nydo/susanoo_perfect",
+    "stream": false,
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "susanoo_attack": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "ninjatools:nydo/susanoo_attack_perfect",
+    "stream": false,
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "susanoo_attack2": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "ninjatools:nydo/susanoo_attack2_perfect",
+    "stream": false,
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "susanoo_rib": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "ninjatools:nydo/susanoo_rib",
+    "stream": false,
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "susanoo_impact": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "ninjatools:nydo/susanoo_guard_impact",
+    "stream": false,
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "ura_renge": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "ninjatools:nydo/ura_renge_punch",
+    "stream": false,
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "eighty_gods": {
+  "category": "player",
+  "sounds": [
+   {
+    "name": "ninjatools:nydo/80godspunch",
+    "stream": false,
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "katana_1": {
+  "sounds": [
+   {
+    "name": "ninjatools:slash/katana_slash_diag_r2l"
+   }
+  ]
+ },
+ "katana_2": {
+  "sounds": [
+   {
+    "name": "ninjatools:slash/katana_slash_diag_l2r"
+   }
+  ]
+ },
+ "katana_3": {
+  "sounds": [
+   {
+    "name": "ninjatools:slash/katana_slash_horizontal"
+   }
+  ]
+ },
+ "katana_4": {
+  "sounds": [
+   {
+    "name": "ninjatools:slash/katana_slash_vertical"
+   }
+  ]
+ },
+ "kenjutsu_parry": {
+  "sounds": [
+   {
+    "name": "ninjatools:slash/combat_parry"
+   },
+   {
+    "name": "ninjatools:slash/suriage_parry"
+   }
+  ]
+ },
+ "kenjutsu_iai_ready": {
+  "sounds": [
+   {
+    "name": "ninjatools:slash/debana_draw"
+   }
+  ]
+ },
+ "kenjutsu_iai_dash": {
+  "sounds": [
+   {
+    "name": "ninjatools:slash/katana_slash_dash"
+   }
+  ]
+ },
+ "kenjutsu_iai_cut": {
+  "sounds": [
+   {
+    "name": "ninjatools:slash/debana_slash"
+   }
+  ]
+ },
+ "kenjutsu_flurry": {
+  "sounds": [
+   {
+    "name": "ninjatools:slash/sakanade_slash"
+   },
+   {
+    "name": "ninjatools:slash/sakanade_slash_2"
+   },
+   {
+    "name": "ninjatools:slash/tobikomi_cut_1"
+   },
+   {
+    "name": "ninjatools:slash/tobikomi_cut_2"
+   },
+   {
+    "name": "ninjatools:slash/tobikomi_cut_3"
+   }
+  ]
+ },
+ "sukunahikona": {
+  "sounds": [
+   {
+    "name": "ninjatools:boruto/sukunahikona"
+   }
+  ]
+ },
+ "samidare_spear": {
+  "sounds": [
+   {
+    "name": "ninjatools:boruto/samidare_spear"
+   }
+  ]
+ },
+ "greatsword_slash": {
+  "sounds": [
+   "ninjatools:slash/greatsword_slash_1",
+   "ninjatools:slash/greatsword_slash_2",
+   "ninjatools:slash/greatsword_slash_3"
+  ]
+ },
+ "slash_heavy": {
+  "sounds": [
+   "ninjatools:slash/slash_heavy_1",
+   "ninjatools:slash/slash_heavy_2"
+  ]
+ },
+ "sakanade_slash": {
+  "sounds": [
+   "ninjatools:slash/sakanade_slash",
+   "ninjatools:slash/sakanade_slash_2"
+  ]
+ },
+ "strike_cut": {
+  "sounds": [
+   "ninjatools:slash/strike_cut_1",
+   "ninjatools:slash/strike_cut_2"
+  ]
+ },
+ "slash_dash": {
+  "sounds": [
+   "ninjatools:slash/katana_slash_dash"
+  ]
+ },
+ "slash_spin": {
+  "sounds": [
+   "ninjatools:slash/greatsword_slash_spin"
+  ]
+ }
+}

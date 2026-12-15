@@ -1,0 +1,26 @@
+{
+  "type": "ninjatools:kaguya_gravity",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "ninjatools:kaguya_gravity",
+      "features": false,
+      "lakes": false,
+      "layers": [
+        {
+          "block": "minecraft:bedrock",
+          "height": 1
+        },
+        {
+          "block": "minecraft:deepslate",
+          "height": 3
+        },
+        {
+          "block": "minecraft:polished_blackstone",
+          "height": 3
+        }
+      ],
+      "structure_overrides": []
+    }
+  }
+}
