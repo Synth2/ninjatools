@@ -44,6 +44,7 @@ final class GiantTsbClient {
 
     private static final Map<Integer, State> BALLS = new HashMap<>();
     private static int ticks;
+    private static Object lastLevel;
 
     private GiantTsbClient() {
     }
@@ -52,6 +53,12 @@ final class GiantTsbClient {
         MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, TickEvent.ClientTickEvent.class, e -> {
             if (e.phase == TickEvent.Phase.END) {
                 ticks++;
+                // Sent home (or left the world): the ball and its black screen stay behind (4.306.1).
+                Object level = net.minecraft.client.Minecraft.m_91087_().f_91073_;
+                if (level != lastLevel) {
+                    lastLevel = level;
+                    BALLS.clear();
+                }
                 BALLS.values().removeIf(s -> ticks - s.heard > 20);
             }
         });

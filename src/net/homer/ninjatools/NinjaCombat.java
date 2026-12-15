@@ -810,6 +810,15 @@ final class NinjaCombat {
     }
 
     static void init() {
+        // A grabber logging out mid-Iron Grip lets go (the victim's held pose is stopped; 4.306.1).
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) {
+                State st = STATES.get(p);
+                if (st != null && st.grip != null) {
+                    endGrip(p, st);
+                }
+            }
+        });
         MinecraftForge.EVENT_BUS.addListener(NinjaCombat::onAttack);
         MinecraftForge.EVENT_BUS.addListener(NinjaCombat::onLivingAttack);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, net.minecraftforge.event.entity.living.LivingDeathEvent.class,
@@ -1489,6 +1498,10 @@ final class NinjaCombat {
         // Hitstun: only the escapes work (parry, combo breaker, tech, mashing a struggle).
         if (Hitstun.stunned(player) && kind != NinjaNet.PARRY && kind != NinjaNet.BREAKER && kind != NinjaNet.TECH
                 && kind != NinjaNet.MASH && kind != NinjaNet.AWAKEN) {
+            // The Grab key's throw tech is an escape too (Iron Grip's punches stun you; Breaker already got through).
+            if (kind == NinjaNet.GRAB && enabled.get()) {
+                throwTech(player);
+            }
             return;
         }
         if (kind == NinjaNet.CURSEMARK) {
@@ -1552,7 +1565,10 @@ final class NinjaCombat {
         }
         if (kind == NinjaNet.DIMENSION) {
             if (enabled.get()) {
-                if (Moon.tenseigan(player)) {
+                if (value > Kaguya.PICK_RETURN - 0.5F) {
+                    // A pick from Kaguya's Dimension wheel: always hers, even with a Tenseigan or Sasuke's Rinnegan on (4.306.1).
+                    Kaguya.key(player, value);
+                } else if (Moon.tenseigan(player)) {
                     // Hamura's eye: to the moon and back.
                     Moon.key(player);
                 } else if (SasukeRinnegan.wearing(player)) {
@@ -2388,7 +2404,10 @@ final class NinjaCombat {
     private static void tickGrip(ServerPlayer player, State s) {
         LivingEntity t = s.grip;
         long age = now(player) - s.gripStart;
-        if (!t.m_6084_() || !player.m_6084_() || player.m_20270_(t) > 6.0F || KO.downed(player) || Hitstun.stunned(player)) {
+        // Also let go of someone knocked down (the punches would execute them after KO's grace), gone, or in another
+        // dimension (distance compares coordinates only) (4.306.1).
+        if (!t.m_6084_() || t.m_213877_() || KO.downed(t) || player.m_9236_() != t.m_9236_()
+                || !player.m_6084_() || player.m_20270_(t) > 6.0F || KO.downed(player) || Hitstun.stunned(player)) {
             GRIP_LOG.info("{}: grip broken after {}t", player.m_7755_().getString(), age);
             endGrip(player, s);
             return;

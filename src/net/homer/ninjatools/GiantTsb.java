@@ -136,6 +136,13 @@ final class GiantTsb {
     static void init() {
         MinecraftForge.EVENT_BUS.addListener(GiantTsb::onCast);
         MinecraftForge.EVENT_BUS.addListener(GiantTsb::onServerTick);
+        // Single player keeps this class between worlds: no ball from the closed one (4.306.1).
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.server.ServerStoppingEvent e) -> {
+            for (Ball b : BALLS.values()) {
+                finish(b, "server stopping");
+            }
+            BALLS.clear();
+        });
     }
 
     static boolean active(ServerPlayer caster) {
@@ -232,11 +239,16 @@ final class GiantTsb {
         }
         ServerLevel level = (ServerLevel) p.m_9236_();
         int removed = 0;
+        // Collected first: discarding while going through the level's live entity list can skip or break it (4.306.1).
+        List<Entity> fresh = new ArrayList<>();
         for (Entity e : level.m_142646_().m_142273_()) {
             if (e instanceof EntityTruthSeekerBall.EC b && b.getShooter() == p && b.f_19797_ <= 2) {
-                b.m_146870_();
-                removed++;
+                fresh.add(e);
             }
+        }
+        for (Entity e : fresh) {
+            e.m_146870_();
+            removed++;
         }
         Ball b = new Ball(p, p.m_20185_(), Kaguya.STAND_Y_PUBLIC, p.m_20189_());
         BALLS.put(p.m_20148_(), b);
@@ -514,8 +526,18 @@ final class GiantTsb {
             }
             b.bar.m_142711_(Math.max(0.0F, b.hp / HP_MAX));
             List<ServerPlayer> near = near(b);
-            for (ServerPlayer o : near) {
-                b.bar.m_6543_(o);
+            // The bar is for the fight: land() takes it away for the explosion, it must not come straight back; and
+            // whoever is no longer near loses it (4.306.1).
+            boolean fight = b.phase == Phase.FORMING || b.phase == Phase.FALLING;
+            for (ServerPlayer o : new ArrayList<>(b.bar.m_8324_())) {
+                if (!fight || !near.contains(o)) {
+                    b.bar.m_6539_(o);
+                }
+            }
+            if (fight) {
+                for (ServerPlayer o : near) {
+                    b.bar.m_6543_(o);
+                }
             }
             Vec3 c = b.center();
             Vec3 extra = b.contact != null ? b.contact : b.caster.m_20182_();

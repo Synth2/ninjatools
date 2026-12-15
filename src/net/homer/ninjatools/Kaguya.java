@@ -142,6 +142,9 @@ final class Kaguya {
     static void init() {
         MinecraftForge.EVENT_BUS.addListener(Kaguya::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(Kaguya::onLogin);
+        // Single player keeps this class between worlds: a session from the closed one must not tick in the next
+        // (players have HOME_TAG, onLogin sends them home; 4.306.1).
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.server.ServerStoppingEvent e) -> SESSIONS.clear());
     }
 
     /** A Rinnegan with the Rinne Sharingan activated (ShinobiCraft's own check). */
@@ -457,6 +460,12 @@ final class Kaguya {
                 it.remove();
                 continue;
             }
+            if (!inKaguya(s.caster)) {
+                // Left by another teleport (Kamui, Flying Thunder God, /tp...): the others come home too (4.306.1).
+                end(s, "the caster left Kaguya's dimensions");
+                it.remove();
+                continue;
+            }
             tickWorld(s);
         }
     }
@@ -529,6 +538,13 @@ final class Kaguya {
             if (e.m_213877_() || !e.m_6084_()) {
                 continue;
             }
+            if (!inKaguya(e)) {
+                // Already got out some other way: leave them where they are (4.306.1).
+                if (e instanceof ServerPlayer sp) {
+                    sp.getPersistentData().m_128473_(HOME_TAG);
+                }
+                continue;
+            }
             ServerLevel home = server.m_129880_(pt.home);
             teleport(pt, home != null ? home : server.m_129783_(), pt.homePos, pt.yaw, pt.pitch);
             if (pt.entity instanceof ServerPlayer sp) {
@@ -560,7 +576,10 @@ final class Kaguya {
         }
         CompoundTag data = p.getPersistentData();
         MinecraftServer server = p.m_20194_();
-        if (data.m_128441_(HOME_TAG)) {
+        if (data.m_128441_(HOME_TAG) && !inKaguya(p)) {
+            // Saved a way home but already out of Kaguya's dimensions: nothing to do (4.306.1).
+            data.m_128473_(HOME_TAG);
+        } else if (data.m_128441_(HOME_TAG)) {
             CompoundTag t = data.m_128469_(HOME_TAG);
             ServerLevel home = server.m_129880_(ResourceKey.m_135785_(Registries.f_256858_, new ResourceLocation(t.m_128461_("dim"))));
             data.m_128473_(HOME_TAG);
