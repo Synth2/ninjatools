@@ -3734,8 +3734,12 @@ public final class NinjaToolsClient {
             String shoot = k(SHOOT_BALL);
             String awaken = k(AWAKEN);
             return new String[][] {
-                    {"Five Elements update: Fire", null},
-                    {"New Fire Release jutsu", "in Fire Release's own jutsu list (cycle as usual): unlocked on any Fire Release you carry"},
+                    {"Five Elements update", null},
+                    {"New element jutsu", "in each release's own jutsu list (cycle as usual): unlocked on any release you carry"},
+                    {"Water Wall", "Water Release: water bursts up and spins round you a few seconds: shoves everyone out, washes away "
+                            + "arrows and thrown things, blocks shots and jutsu at you (not punches)"},
+                    {"Great Waterfall", "Water Release: a torrent pours down onto whoever you face, pinning them, then a ring wave throws everyone back"},
+                    {"Water Fang Bullet", "Water Release: four water drills burst out of the ground round them and stab in"},
                     {"Phoenix Flower", "six fireballs fan out and curve onto whoever you face; small bursts, sets them on fire"},
                     {"Running Fire", "a line of fire races along the ground to them and erupts in a pillar under them; the line keeps burning a few seconds"},
                     {"Fire Dragon Flame Bullet", "a fire dragon flies out weaving, bends toward them and explodes"},

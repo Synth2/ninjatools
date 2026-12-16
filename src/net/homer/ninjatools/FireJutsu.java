@@ -169,8 +169,7 @@ final class FireJutsu {
         private void burst(Vec3 at, LivingEntity hit) {
             NinjaCombat.scSound(level, at, "explosion", SoundEvents.f_11705_, 0.45F, 1.7F);
             for (LivingEntity e : ElementPack.targets(this, new AABB(at, at).m_82400_(1.6D))) {
-                if (e == hit || e.m_20191_().m_82400_(1.2D).m_82390_(at)) {
-                    ElementPack.hurt(p, e, e == hit ? 6.0F : 3.0F);
+                if ((e == hit || e.m_20191_().m_82400_(1.2D).m_82390_(at)) && ElementPack.hurt(p, e, e == hit ? 6.0F : 3.0F)) {
                     e.m_20254_(3);
                 }
             }
@@ -254,7 +253,9 @@ final class FireJutsu {
             burnTrail();
             if (eruptAt >= 0 && age - eruptAt == 3) {
                 for (LivingEntity e : ElementPack.targets(this, new AABB(pillar, pillar).m_82377_(2.0D, 0.0D, 2.0D).m_82363_(0.0D, 6.0D, 0.0D))) {
-                    ElementPack.hurt(p, e, 14.0F);
+                    if (!ElementPack.hurt(p, e, 14.0F)) {
+                        continue;
+                    }
                     e.m_20254_(5);
                     Vec3 v = e.m_20184_();
                     e.m_20256_(new Vec3(v.f_82479_ * 0.3D, 0.95D, v.f_82481_ * 0.3D));
@@ -300,8 +301,9 @@ final class FireJutsu {
                     double dx = e.m_20185_() - t.f_82479_, dz = e.m_20189_() - t.f_82481_;
                     if (age - laid.get(i) <= TRAIL_BURN && dx * dx + dz * dz < 0.9D && Math.abs(e.m_20186_() - t.f_82480_) < 1.6D) {
                         burnt.put(e, age);
-                        ElementPack.hurt(p, e, 2.0F);
-                        e.m_20254_(2);
+                        if (ElementPack.hurt(p, e, 2.0F)) {
+                            e.m_20254_(2);
+                        }
                         break;
                     }
                 }
@@ -380,7 +382,9 @@ final class FireJutsu {
                     continue;
                 }
                 float k = (float) (1.0D - d / DRAGON_BLAST);
-                ElementPack.hurt(p, e, 8.0F + 10.0F * k);
+                if (!ElementPack.hurt(p, e, 8.0F + 10.0F * k)) {
+                    continue;
+                }
                 e.m_20254_(5);
                 Vec3 out = c.m_82546_(pos);
                 out = out.m_82556_() < 1.0E-4D ? vel.m_82541_() : out.m_82541_();

@@ -69,6 +69,9 @@ final class ElementPack {
     static final int FIRE_DRAGON = 3;
     static final int FIRE_PHOENIX_ULT = 4;
     static final int RUNNING_FIRE_PILLAR = 5;
+    static final int WATER_WALL = 10;
+    static final int WATERFALL = 11;
+    static final int WATER_FANG = 12;
 
     /** One new jutsu: its name key (lang), release item, rank, chakra, SC cooldown (ticks) and what casting does. */
     interface CastFn {
@@ -82,7 +85,10 @@ final class ElementPack {
     static final List<Spec> SPECS = List.of(
             new Spec("jutsu.ninjatools.phoenix_flower", ItemKaton::block, 'C', 40.0D, 120L, FireJutsu::phoenixFlower),
             new Spec("jutsu.ninjatools.running_fire", ItemKaton::block, 'B', 60.0D, 200L, FireJutsu::runningFire),
-            new Spec("jutsu.ninjatools.fire_dragon", ItemKaton::block, 'A', 120.0D, 300L, FireJutsu::fireDragon));
+            new Spec("jutsu.ninjatools.fire_dragon", ItemKaton::block, 'A', 120.0D, 300L, FireJutsu::fireDragon),
+            new Spec("jutsu.ninjatools.water_wall", ItemSuiton::block, 'B', 80.0D, 300L, WaterJutsu::waterWall),
+            new Spec("jutsu.ninjatools.waterfall", ItemSuiton::block, 'A', 120.0D, 300L, WaterJutsu::waterfall),
+            new Spec("jutsu.ninjatools.water_fang", ItemSuiton::block, 'B', 60.0D, 200L, WaterJutsu::waterFang));
 
     /** Spec -> its JutsuEnum (once injected). */
     private static final Map<Spec, ItemJutsu.JutsuEnum> INJECTED = new LinkedHashMap<>();
@@ -129,6 +135,7 @@ final class ElementPack {
             ADDED.clear();
         });
         FireJutsu.init();
+        WaterJutsu.init();
     }
 
     static void start(Cast c) {
@@ -317,8 +324,12 @@ final class ElementPack {
         return out;
     }
 
-    /** A jutsu hit (SC's jutsu damage; PvpMelee scales it for players like any SC jutsu). */
+    /** A jutsu hit (SC's jutsu damage; PvpMelee scales it for players like any SC jutsu). Our jutsu are all shot from
+     *  a distance: someone inside their Water Wall takes none (WaterJutsu.walled). */
     static boolean hurt(ServerPlayer p, LivingEntity e, float raw) {
+        if (WaterJutsu.walled(e)) {
+            return false;
+        }
         e.f_19802_ = 0;
         return e.m_6469_(ItemJutsu.causeJutsuDamage(p, p), raw);
     }

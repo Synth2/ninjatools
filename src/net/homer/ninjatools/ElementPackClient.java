@@ -35,6 +35,7 @@ import java.util.Map;
  */
 final class ElementPackClient {
     static final ResourceLocation FIREBALL = new ResourceLocation("narutomod", "textures/fireball.png");
+    static final ResourceLocation WATER = new ResourceLocation("narutomod", "textures/water1.png");
     static final int FULL_BRIGHT = 15728880;
 
     static final class State {
@@ -150,6 +151,7 @@ final class ElementPackClient {
         VertexConsumer soft = fr.buffers.m_6299_(FxTypes.SOFT);
         for (State s : STATES.values()) {
             FireJutsuClient.soft(soft, fr, s);
+            WaterJutsuClient.soft(soft, fr, s);
         }
         fr.buffers.m_109912_(FxTypes.SOFT);
 
@@ -161,10 +163,19 @@ final class ElementPackClient {
         }
         fr.buffers.m_109912_(fire);
 
+        // 2b) SC's water art
+        RenderType water = UnlitTranslucentType.of(WATER);
+        VertexConsumer wat = fr.buffers.m_6299_(water);
+        for (State s : STATES.values()) {
+            WaterJutsuClient.water(wat, fr, s);
+        }
+        fr.buffers.m_109912_(water);
+
         // 3) added light
         VertexConsumer glow = fr.buffers.m_6299_(FxTypes.GLOW);
         for (State s : STATES.values()) {
             FireJutsuClient.glow(glow, fr, s);
+            WaterJutsuClient.glow(glow, fr, s);
         }
         fr.buffers.m_109912_(FxTypes.GLOW);
     }
@@ -244,6 +255,58 @@ final class ElementPackClient {
     static void vertex(VertexConsumer out, Frame fr, Vector3f p, float u, float v, float red, float green, float blue, float alpha) {
         out.m_252986_(fr.m, p.x, p.y, p.z).m_85950_(red, green, blue, alpha).m_7421_(u, v).m_86008_(OverlayTexture.f_118083_).m_85969_(FULL_BRIGHT)
                 .m_252939_(fr.n, 0.0F, 1.0F, 0.0F).m_5752_();
+    }
+
+    /** An upright textured cylinder wall (both sides) round c from y0 to y1 (relative), n sides; the texture runs u round, v up. */
+    static void cylinder(VertexConsumer out, Frame fr, Vector3f c, float r, float y0, float y1, int n, float u0, float uSpan, float v0, float vSpan,
+                         float red, float green, float blue, float alpha, float alphaTop) {
+        if (r <= 0.001F || Math.abs(y1 - y0) < 0.001F || alpha + alphaTop <= 0.003F) {
+            return;
+        }
+        for (int i = 0; i < n; i++) {
+            float a0 = i / (float) n * 6.2832F, a1 = (i + 1) / (float) n * 6.2832F;
+            float x0 = c.x + (float) Math.cos(a0) * r, z0 = c.z + (float) Math.sin(a0) * r;
+            float x1 = c.x + (float) Math.cos(a1) * r, z1 = c.z + (float) Math.sin(a1) * r;
+            float ua = u0 + uSpan * i / n, ub = u0 + uSpan * (i + 1) / n;
+            vertex(out, fr, new Vector3f(x0, c.y + y0, z0), ua, v0 + vSpan, red, green, blue, alpha);
+            vertex(out, fr, new Vector3f(x1, c.y + y0, z1), ub, v0 + vSpan, red, green, blue, alpha);
+            vertex(out, fr, new Vector3f(x1, c.y + y1, z1), ub, v0, red, green, blue, alphaTop);
+            vertex(out, fr, new Vector3f(x0, c.y + y1, z0), ua, v0, red, green, blue, alphaTop);
+        }
+    }
+
+    /** A textured tube along pts (relative to the camera) with a radius at each point, n sides; v runs along it. */
+    static void tube(VertexConsumer out, Frame fr, Vector3f[] pts, float[] radii, int n, float vScroll, float uTwist, float red, float green,
+                     float blue, float alpha) {
+        if (pts.length < 2 || alpha <= 0.003F) {
+            return;
+        }
+        Vector3f[][] rings = new Vector3f[pts.length][n];
+        for (int k = 0; k < pts.length; k++) {
+            Vector3f t = new Vector3f(pts[Math.min(pts.length - 1, k + 1)]).sub(pts[Math.max(0, k - 1)]);
+            if (t.lengthSquared() < 1.0E-8F) {
+                t.set(0.0F, 1.0F, 0.0F);
+            }
+            t.normalize();
+            Vector3f a = Math.abs(t.y) < 0.9F ? new Vector3f(0.0F, 1.0F, 0.0F).cross(t) : new Vector3f(1.0F, 0.0F, 0.0F).cross(t);
+            a.normalize();
+            Vector3f b = new Vector3f(t).cross(a).normalize();
+            for (int i = 0; i < n; i++) {
+                float ang = i / (float) n * 6.2832F;
+                rings[k][i] = new Vector3f(pts[k]).add(new Vector3f(a).mul((float) Math.cos(ang) * radii[k])).add(new Vector3f(b).mul((float) Math.sin(ang) * radii[k]));
+            }
+        }
+        for (int k = 0; k + 1 < pts.length; k++) {
+            float va = vScroll + k * 0.35F, vb = vScroll + (k + 1) * 0.35F;
+            for (int i = 0; i < n; i++) {
+                int j = (i + 1) % n;
+                float ua = uTwist * k + i / (float) n, ub = uTwist * k + (i + 1) / (float) n;
+                vertex(out, fr, rings[k][i], ua, va, red, green, blue, alpha);
+                vertex(out, fr, rings[k][j], ub, va, red, green, blue, alpha);
+                vertex(out, fr, rings[k + 1][j], ub + uTwist, vb, red, green, blue, alpha);
+                vertex(out, fr, rings[k + 1][i], ua + uTwist, vb, red, green, blue, alpha);
+            }
+        }
     }
 
     /** A flat strip from a to b, w either side, turned to face the camera; both ways round (untextured passes). */
