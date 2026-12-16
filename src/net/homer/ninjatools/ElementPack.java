@@ -75,6 +75,9 @@ final class ElementPack {
     static final int CUTTING_WHIRLWIND = 20;
     static final int GALE_PALM = 21;
     static final int PRESSURE_DAMAGE = 22;
+    static final int CHIDORI_SENBON = 30;
+    static final int CHIDORI_SPEAR = 31;
+    static final int FOUR_PILLAR = 32;
 
     /** One new jutsu: its name key (lang), release item, rank, chakra, SC cooldown (ticks) and what casting does. */
     interface CastFn {
@@ -93,7 +96,10 @@ final class ElementPack {
             new Spec("jutsu.ninjatools.waterfall", ItemSuiton::block, 'A', 120.0D, 300L, WaterJutsu::waterfall),
             new Spec("jutsu.ninjatools.water_fang", ItemSuiton::block, 'B', 60.0D, 200L, WaterJutsu::waterFang),
             new Spec("jutsu.ninjatools.cutting_whirlwind", ItemFuton::block, 'B', 60.0D, 200L, WindJutsu::cuttingWhirlwind),
-            new Spec("jutsu.ninjatools.gale_palm", ItemFuton::block, 'C', 40.0D, 120L, WindJutsu::galePalm));
+            new Spec("jutsu.ninjatools.gale_palm", ItemFuton::block, 'C', 40.0D, 120L, WindJutsu::galePalm),
+            new Spec("jutsu.ninjatools.chidori_senbon", ItemRaiton::block, 'C', 40.0D, 120L, LightningJutsu::senbon),
+            new Spec("jutsu.ninjatools.chidori_spear", ItemRaiton::block, 'A', 90.0D, 200L, LightningJutsu::spear),
+            new Spec("jutsu.ninjatools.four_pillar", ItemRaiton::block, 'A', 120.0D, 300L, LightningJutsu::fourPillar));
 
     /** Spec -> its JutsuEnum (once injected). */
     private static final Map<Spec, ItemJutsu.JutsuEnum> INJECTED = new LinkedHashMap<>();
@@ -142,6 +148,7 @@ final class ElementPack {
         FireJutsu.init();
         WaterJutsu.init();
         WindJutsu.init();
+        LightningJutsu.init();
     }
 
     static void start(Cast c) {

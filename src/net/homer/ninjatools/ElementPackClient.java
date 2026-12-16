@@ -37,6 +37,7 @@ final class ElementPackClient {
     static final ResourceLocation FIREBALL = new ResourceLocation("narutomod", "textures/fireball.png");
     static final ResourceLocation WATER = new ResourceLocation("narutomod", "textures/water1.png");
     static final ResourceLocation WIND = new ResourceLocation("narutomod", "textures/whitewinds.png");
+    static final ResourceLocation ROCK = new ResourceLocation("narutomod", "textures/spike_stone.png");
     static final int FULL_BRIGHT = 15728880;
 
     static final class State {
@@ -68,7 +69,7 @@ final class ElementPackClient {
 
     /** How long a state stays after its last packet (ticks). */
     private static int linger(int kind) {
-        return kind == ElementPack.PHOENIX_FLOWER ? FireJutsu.PHOENIX_BURST + 2 : 3;
+        return kind == ElementPack.PHOENIX_FLOWER ? FireJutsu.PHOENIX_BURST + 2 : kind == ElementPack.CHIDORI_SENBON ? 2 : 3;
     }
 
     static void update(int kind, int id, int age, Vec3 a, Vec3 b, float f) {
@@ -181,12 +182,21 @@ final class ElementPackClient {
         }
         fr.buffers.m_109912_(wind);
 
+        // 2d) SC's rock art (pillars, earth)
+        RenderType rock = UnlitTranslucentType.of(ROCK);
+        VertexConsumer rk = fr.buffers.m_6299_(rock);
+        for (State s : STATES.values()) {
+            LightningJutsuClient.rock(rk, fr, s);
+        }
+        fr.buffers.m_109912_(rock);
+
         // 3) added light
         VertexConsumer glow = fr.buffers.m_6299_(FxTypes.GLOW);
         for (State s : STATES.values()) {
             FireJutsuClient.glow(glow, fr, s);
             WaterJutsuClient.glow(glow, fr, s);
             WindJutsuClient.glow(glow, fr, s);
+            LightningJutsuClient.glow(glow, fr, s);
         }
         fr.buffers.m_109912_(FxTypes.GLOW);
     }

@@ -72,6 +72,12 @@ final class Hitstun {
         tell(e, s[0] - t);
     }
 
+    /** Ticks of stun left (0 = free). */
+    static long left(LivingEntity e) {
+        long[] s = STUNS.get(e);
+        return s == null ? 0L : Math.max(0L, s[0] - now(e));
+    }
+
     /** A parry while stunned (red parry): you're free at once. */
     static void clear(LivingEntity e) {
         if (STUNS.remove(e) != null) {
