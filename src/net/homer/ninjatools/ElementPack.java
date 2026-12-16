@@ -78,6 +78,10 @@ final class ElementPack {
     static final int CHIDORI_SENBON = 30;
     static final int CHIDORI_SPEAR = 31;
     static final int FOUR_PILLAR = 32;
+    static final int HEADHUNTER = 40;
+    static final int EARTH_RIVER = 41;
+    static final int WEIGHT_ROCK = 42;
+    static final int MOUNTAIN_CRUSHER = 43;
 
     /** One new jutsu: its name key (lang), release item, rank, chakra, SC cooldown (ticks) and what casting does. */
     interface CastFn {
@@ -99,7 +103,10 @@ final class ElementPack {
             new Spec("jutsu.ninjatools.gale_palm", ItemFuton::block, 'C', 40.0D, 120L, WindJutsu::galePalm),
             new Spec("jutsu.ninjatools.chidori_senbon", ItemRaiton::block, 'C', 40.0D, 120L, LightningJutsu::senbon),
             new Spec("jutsu.ninjatools.chidori_spear", ItemRaiton::block, 'A', 90.0D, 200L, LightningJutsu::spear),
-            new Spec("jutsu.ninjatools.four_pillar", ItemRaiton::block, 'A', 120.0D, 300L, LightningJutsu::fourPillar));
+            new Spec("jutsu.ninjatools.four_pillar", ItemRaiton::block, 'A', 120.0D, 300L, LightningJutsu::fourPillar),
+            new Spec("jutsu.ninjatools.headhunter", ItemDoton::block, 'A', 100.0D, 240L, EarthJutsu::headhunter),
+            new Spec("jutsu.ninjatools.earth_river", ItemDoton::block, 'B', 80.0D, 240L, EarthJutsu::river),
+            new Spec("jutsu.ninjatools.weight_rock", ItemDoton::block, 'B', 60.0D, 200L, EarthJutsu::weightRock));
 
     /** Spec -> its JutsuEnum (once injected). */
     private static final Map<Spec, ItemJutsu.JutsuEnum> INJECTED = new LinkedHashMap<>();
@@ -149,6 +156,7 @@ final class ElementPack {
         WaterJutsu.init();
         WindJutsu.init();
         LightningJutsu.init();
+        EarthJutsu.init();
     }
 
     static void start(Cast c) {

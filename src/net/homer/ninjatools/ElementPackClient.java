@@ -38,6 +38,7 @@ final class ElementPackClient {
     static final ResourceLocation WATER = new ResourceLocation("narutomod", "textures/water1.png");
     static final ResourceLocation WIND = new ResourceLocation("narutomod", "textures/whitewinds.png");
     static final ResourceLocation ROCK = new ResourceLocation("narutomod", "textures/spike_stone.png");
+    static final ResourceLocation DIRT = new ResourceLocation("narutomod", "textures/dirt.png");
     static final int FULL_BRIGHT = 15728880;
 
     static final class State {
@@ -155,6 +156,7 @@ final class ElementPackClient {
             FireJutsuClient.soft(soft, fr, s);
             WaterJutsuClient.soft(soft, fr, s);
             WindJutsuClient.soft(soft, fr, s);
+            EarthJutsuClient.soft(soft, fr, s);
         }
         fr.buffers.m_109912_(FxTypes.SOFT);
 
@@ -187,8 +189,17 @@ final class ElementPackClient {
         VertexConsumer rk = fr.buffers.m_6299_(rock);
         for (State s : STATES.values()) {
             LightningJutsuClient.rock(rk, fr, s);
+            EarthJutsuClient.rock(rk, fr, s);
         }
         fr.buffers.m_109912_(rock);
+
+        // 2e) SC's dirt art (mud, mounds)
+        RenderType dirt = UnlitTranslucentType.of(DIRT);
+        VertexConsumer drt = fr.buffers.m_6299_(dirt);
+        for (State s : STATES.values()) {
+            EarthJutsuClient.dirt(drt, fr, s);
+        }
+        fr.buffers.m_109912_(dirt);
 
         // 3) added light
         VertexConsumer glow = fr.buffers.m_6299_(FxTypes.GLOW);
@@ -197,6 +208,7 @@ final class ElementPackClient {
             WaterJutsuClient.glow(glow, fr, s);
             WindJutsuClient.glow(glow, fr, s);
             LightningJutsuClient.glow(glow, fr, s);
+            EarthJutsuClient.glow(glow, fr, s);
         }
         fr.buffers.m_109912_(FxTypes.GLOW);
     }

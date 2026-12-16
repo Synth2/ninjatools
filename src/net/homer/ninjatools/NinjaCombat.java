@@ -4904,7 +4904,7 @@ final class NinjaCombat {
                 || Shurikenjutsu.busy(player) || SharkForm.frenzying(player) || TailedBeastArrow.busy(player)
                 || DoubleRasenshuriken.busy(player) || HeavenlyDrill.busy(player) || WoodDragon.busy(player)
                 || KamuiRaikiri.busy(player) || Byakugo.footBusy(player) || YinYangEclipse.busy(player) || FireJutsu.migraineBusy(player)
-                || WindJutsu.pressureBusy(player)) {
+                || WindJutsu.pressureBusy(player) || EarthJutsu.crusherBusy(player)) {
             return;
         }
         if (pick == Ultimates.INDRA || pick == Ultimates.AUTO && IndraArrow.available(player)) {
@@ -4979,6 +4979,14 @@ final class NinjaCombat {
             syncMeter(player, s);
             s.exReadyUntil = -1L;
             YinYangEclipse.start(player, findTarget(player, ElementUlts.RANGE));
+            return;
+        }
+        if (s.meter >= 100.0F && pick == Ultimates.MOUNTAIN_CRUSHER && ElementUlts.earth(player)) {
+            // Five Elements update: spikes launch them, a huge boulder falls on them.
+            s.meter = 0.0F;
+            syncMeter(player, s);
+            s.exReadyUntil = -1L;
+            EarthJutsu.startCrusher(player, findTarget(player, ElementUlts.RANGE));
             return;
         }
         if (s.meter >= 100.0F && pick == Ultimates.PRESSURE_DAMAGE && ElementUlts.wind(player)) {

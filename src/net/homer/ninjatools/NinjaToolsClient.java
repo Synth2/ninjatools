@@ -3740,6 +3740,11 @@ public final class NinjaToolsClient {
                             + "arrows and thrown things, blocks shots and jutsu at you (not punches)"},
                     {"Great Waterfall", "Water Release: a torrent pours down onto whoever you face, pinning them, then a ring wave throws everyone back"},
                     {"Water Fang Bullet", "Water Release: four water drills burst out of the ground round them and stab in"},
+                    {"Headhunter", "Earth Release: you sink into the ground, race under it to them, drag them down to the neck and burst out with an uppercut"},
+                    {"Earth Flow River", "Earth Release: the ground ahead turns into an 18-block river of mud that carries everyone off and dumps them"},
+                    {"Added Weight Rock", "Earth Release: a rock seal sticks to them: 6s of triple gravity, half speed, slammed down if in the air"},
+                    {"Earth Release: Mountain Crusher", "Ultimates > Elements (Earth Release, full meter, " + sup + "): the ground cracks, rock spikes launch them, "
+                            + "a huge boulder forms high above and falls on them"},
                     {"Chidori Senbon", "Lightning Release: eight needles of lightning flicked out in a fan; each one that lands numbs them for a moment"},
                     {"Chidori Sharp Spear", "Lightning Release: a blade of lightning shoots 13 blocks out of your hand, piercing everyone in line"},
                     {"Four Pillar Bind", "Lightning Release: four stone pillars rise round whoever you face, a lightning cage holds and shocks them for 3s"},
