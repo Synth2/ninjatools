@@ -289,6 +289,10 @@ final class NinjaNet {
     record YinYangEraseFx(int target, double x, double y, double z) {
     }
 
+    /** Five Elements update (ElementPackClient): kind (ElementPack), cast id, age, two points, one number. */
+    record ElemFx(int kind, int id, int age, double ax, double ay, double az, double bx, double by, double bz, float f) {
+    }
+
     /** Yin-Yang Release: Eclipse (YinYangEclipseClient): caster id, caster position, ground point, age (-1 = cancelled). */
     record YinYangEclipseFx(int caster, double cx, double cy, double cz, double gx, double gy, double gz, int age) {
     }
@@ -1334,6 +1338,27 @@ final class NinjaNet {
                     ctx.get().setPacketHandled(true);
                 },
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(90, ElemFx.class,
+                (m, buf) -> {
+                    buf.writeInt(m.kind());
+                    buf.writeInt(m.id());
+                    buf.writeInt(m.age());
+                    buf.writeDouble(m.ax());
+                    buf.writeDouble(m.ay());
+                    buf.writeDouble(m.az());
+                    buf.writeDouble(m.bx());
+                    buf.writeDouble(m.by());
+                    buf.writeDouble(m.bz());
+                    buf.writeFloat(m.f());
+                },
+                buf -> new ElemFx(buf.readInt(), buf.readInt(), buf.readInt(), buf.readDouble(), buf.readDouble(), buf.readDouble(),
+                        buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readFloat()),
+                (m, ctx) -> {
+                    ctx.get().enqueueWork(() -> ElementPackClient.update(m.kind(), m.id(), m.age(), new net.minecraft.world.phys.Vec3(m.ax(), m.ay(), m.az()),
+                            new net.minecraft.world.phys.Vec3(m.bx(), m.by(), m.bz()), m.f()));
+                    ctx.get().setPacketHandled(true);
+                },
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(89, YinYangEclipseFx.class,
                 (m, buf) -> {
                     buf.writeInt(m.caster());
@@ -1835,6 +1860,11 @@ final class NinjaNet {
 
     static void yinYangOrb(ServerPlayer to, int caster, net.minecraft.world.phys.Vec3 c, float r, float dark, int phase, int age) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> to), new YinYangOrbFx(caster, c.f_82479_, c.f_82480_, c.f_82481_, r, dark, phase, age));
+    }
+
+    static void elemFx(ServerPlayer to, int kind, int id, int age, net.minecraft.world.phys.Vec3 a, net.minecraft.world.phys.Vec3 b, float f) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> to), new ElemFx(kind, id, age, a.f_82479_, a.f_82480_, a.f_82481_, b.f_82479_, b.f_82480_,
+                b.f_82481_, f));
     }
 
     static void yinYangEclipse(net.minecraft.server.level.ServerLevel level, int caster, net.minecraft.world.phys.Vec3 casterPos,

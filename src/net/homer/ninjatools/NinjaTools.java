@@ -197,6 +197,7 @@ public class NinjaTools {
         Goemon.init();
         YinYangErasure.init();
         YinYangEclipse.init();
+        ElementPack.init();
         Unmaking.init();
         Clans.init();
         Taijutsu.init();

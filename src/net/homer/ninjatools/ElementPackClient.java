@@ -1,0 +1,279 @@
+package net.homer.ninjatools;
+
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.narutomod.client.renderer.UnlitTranslucentType;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Draws the Five Elements update (ElementPack) from its one packet. Each cast is a State (kind, id) holding the last
+ * two points (a is interpolated between packets), the number f and the age; some kinds also keep the path a has taken
+ * (Running Fire's line, the Fire Dragon's body). A state is dropped a little after its packets stop (LINGER, so bursts
+ * can finish). The drawing itself lives in one class per element (FireJutsuClient, ...), in three passes: textured
+ * sprites (SC's own art, UnlitTranslucentType), see-through soft shapes (FxTypes.SOFT), added light (FxTypes.GLOW).
+ *
+ * SRG names: m_91087_ getInstance, f_91073_ level, m_90583_ Camera.getPosition, m_85850_ last, m_252922_ pose,
+ * m_252943_ normal, m_91269_ renderBuffers, m_110104_ bufferSource, m_6299_ getBuffer, m_109912_ endBatch, m_252986_
+ * vertex, m_85950_ color, m_7421_ uv, m_86008_ overlayCoords, m_85969_ uv2, m_252939_ normal, m_5752_ endVertex,
+ * f_118083_ NO_OVERLAY.
+ */
+final class ElementPackClient {
+    static final ResourceLocation FIREBALL = new ResourceLocation("narutomod", "textures/fireball.png");
+    static final int FULL_BRIGHT = 15728880;
+
+    static final class State {
+        int kind, id, age, heard;
+        Vec3 a, prevA, b;
+        float f;
+        /** Where a has been (kinds that keep a path), with the client tick it was laid. */
+        final List<Vec3> path = new ArrayList<>();
+        final List<Integer> laid = new ArrayList<>();
+        /** Client tick of the first packet with f >= 1 (a burst / an eruption), or -1. */
+        int burstAt = -1;
+    }
+
+    private static final Map<Long, State> STATES = new HashMap<>();
+    static int ticks;
+    private static Object lastLevel;
+
+    private ElementPackClient() {
+    }
+
+    static void init() {
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, TickEvent.ClientTickEvent.class, ElementPackClient::onTick);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, RenderLevelStageEvent.class, ElementPackClient::onRender);
+    }
+
+    private static boolean keepsPath(int kind) {
+        return kind == ElementPack.RUNNING_FIRE || kind == ElementPack.FIRE_DRAGON;
+    }
+
+    /** How long a state stays after its last packet (ticks). */
+    private static int linger(int kind) {
+        return kind == ElementPack.PHOENIX_FLOWER ? FireJutsu.PHOENIX_BURST + 2 : 3;
+    }
+
+    static void update(int kind, int id, int age, Vec3 a, Vec3 b, float f) {
+        long key = (long) kind << 32 | (id & 0xFFFFFFFFL);
+        if (f < 0.0F) {
+            STATES.remove(key);
+            return;
+        }
+        State s = STATES.computeIfAbsent(key, k -> new State());
+        if (s.a == null) {
+            s.prevA = a;
+            s.kind = kind;
+            s.id = id;
+        } else {
+            s.prevA = s.a;
+        }
+        s.a = a;
+        s.b = b;
+        s.f = f;
+        s.age = age;
+        s.heard = ticks;
+        if (f >= 1.0F && s.burstAt < 0) {
+            s.burstAt = ticks;
+        }
+        if (keepsPath(kind) && s.burstAt < 0 && (s.path.isEmpty() || s.path.get(s.path.size() - 1).m_82557_(a) > 0.01D)) {
+            s.path.add(a);
+            s.laid.add(ticks);
+            if (s.path.size() > 80) {
+                s.path.remove(0);
+                s.laid.remove(0);
+            }
+        }
+    }
+
+    private static void onTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        ticks++;
+        Object level = Minecraft.m_91087_().f_91073_;
+        if (level != lastLevel) {
+            lastLevel = level;
+            STATES.clear();
+        }
+        STATES.values().removeIf(s -> ticks - s.heard > linger(s.kind));
+    }
+
+    /** a, between the last two packets. */
+    static Vec3 at(State s, float partial) {
+        if (s.prevA == null || ticks - s.heard > 1) {
+            return s.a;
+        }
+        return s.prevA.m_82549_(s.a.m_82546_(s.prevA).m_82490_(partial));
+    }
+
+    // ---------------------------------------------------------------- the passes
+
+    /** What one frame draws into. */
+    static final class Frame {
+        Matrix4f m;
+        Matrix3f n;
+        Vec3 cam;
+        float partial;
+        float time;
+        MultiBufferSource.BufferSource buffers;
+    }
+
+    private static void onRender(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || STATES.isEmpty()) {
+            return;
+        }
+        Frame fr = new Frame();
+        fr.m = event.getPoseStack().m_85850_().m_252922_();
+        fr.n = event.getPoseStack().m_85850_().m_252943_();
+        fr.cam = event.getCamera().m_90583_();
+        fr.partial = event.getPartialTick();
+        fr.time = ticks + fr.partial;
+        fr.buffers = Minecraft.m_91087_().m_91269_().m_110104_();
+
+        // 1) see-through shapes (domes, smoke)
+        VertexConsumer soft = fr.buffers.m_6299_(FxTypes.SOFT);
+        for (State s : STATES.values()) {
+            FireJutsuClient.soft(soft, fr, s);
+        }
+        fr.buffers.m_109912_(FxTypes.SOFT);
+
+        // 2) SC's flame art
+        RenderType fire = UnlitTranslucentType.of(FIREBALL);
+        VertexConsumer spr = fr.buffers.m_6299_(fire);
+        for (State s : STATES.values()) {
+            FireJutsuClient.sprites(spr, fr, s);
+        }
+        fr.buffers.m_109912_(fire);
+
+        // 3) added light
+        VertexConsumer glow = fr.buffers.m_6299_(FxTypes.GLOW);
+        for (State s : STATES.values()) {
+            FireJutsuClient.glow(glow, fr, s);
+        }
+        fr.buffers.m_109912_(FxTypes.GLOW);
+    }
+
+    // ---------------------------------------------------------------- shared helpers
+
+    static Vector3f rel(Vec3 p, Vec3 cam) {
+        return new Vector3f((float) (p.f_82479_ - cam.f_82479_), (float) (p.f_82480_ - cam.f_82480_), (float) (p.f_82481_ - cam.f_82481_));
+    }
+
+    static Vector3f toCam(Vector3f c) {
+        Vector3f v = new Vector3f(c).negate();
+        return v.lengthSquared() > 1.0E-6F ? v.normalize() : new Vector3f(0.0F, 0.0F, 1.0F);
+    }
+
+    static float ease(float k) {
+        k = Math.max(0.0F, Math.min(1.0F, k));
+        return k * k * (3.0F - 2.0F * k);
+    }
+
+    static float easeOut(float k) {
+        k = Math.max(0.0F, Math.min(1.0F, k));
+        return 1.0F - (1.0F - k) * (1.0F - k) * (1.0F - k);
+    }
+
+    /** Small stable noise in 0..1 from two ints. */
+    static float hash(int a, int b) {
+        int h = a * 73856093 ^ b * 19349663;
+        h ^= h >>> 13;
+        h *= 0x5bd1e995;
+        h ^= h >>> 15;
+        return (h & 0xFFFF) / 65535.0F;
+    }
+
+    /** A textured square facing the camera, turned by rot (radians). */
+    static void sprite(VertexConsumer out, Frame fr, Vector3f c, float size, float rot, float red, float green, float blue, float alpha) {
+        if (alpha <= 0.003F || size <= 0.001F) {
+            return;
+        }
+        Vector3f view = toCam(c);
+        Vector3f u = new Vector3f(view).cross(0.0F, 1.0F, 0.0F);
+        if (u.lengthSquared() < 1.0E-4F) {
+            u.set(1.0F, 0.0F, 0.0F);
+        }
+        u.normalize();
+        Vector3f v = new Vector3f(u).cross(view).normalize();
+        float cs = (float) Math.cos(rot) * size, sn = (float) Math.sin(rot) * size;
+        Vector3f x = new Vector3f(u).mul(cs).add(new Vector3f(v).mul(sn));
+        Vector3f y = new Vector3f(v).mul(cs).sub(new Vector3f(u).mul(sn));
+        vertex(out, fr, new Vector3f(c).sub(x).sub(y), 0.0F, 1.0F, red, green, blue, alpha);
+        vertex(out, fr, new Vector3f(c).add(x).sub(y), 1.0F, 1.0F, red, green, blue, alpha);
+        vertex(out, fr, new Vector3f(c).add(x).add(y), 1.0F, 0.0F, red, green, blue, alpha);
+        vertex(out, fr, new Vector3f(c).sub(x).add(y), 0.0F, 0.0F, red, green, blue, alpha);
+    }
+
+    /** An upright flame: a textured quad from base up h, w wide at the bottom, narrow at the top, turned to the camera round the vertical. */
+    static void tongue(VertexConsumer out, Frame fr, Vector3f base, float h, float w, float lean, float alpha) {
+        if (alpha <= 0.003F || h <= 0.01F) {
+            return;
+        }
+        Vector3f side = new Vector3f(-base.z, 0.0F, base.x);
+        if (side.lengthSquared() < 1.0E-6F) {
+            side.set(1.0F, 0.0F, 0.0F);
+        }
+        side.normalize();
+        Vector3f bl = new Vector3f(base).sub(new Vector3f(side).mul(w));
+        Vector3f br = new Vector3f(base).add(new Vector3f(side).mul(w));
+        Vector3f top = new Vector3f(base).add(new Vector3f(side).mul(lean)).add(0.0F, h, 0.0F);
+        Vector3f tl = new Vector3f(top).sub(new Vector3f(side).mul(w * 0.25F));
+        Vector3f tr = new Vector3f(top).add(new Vector3f(side).mul(w * 0.25F));
+        vertex(out, fr, bl, 0.05F, 0.95F, 1.0F, 1.0F, 1.0F, alpha);
+        vertex(out, fr, br, 0.95F, 0.95F, 1.0F, 1.0F, 1.0F, alpha);
+        vertex(out, fr, tr, 0.62F, 0.05F, 1.0F, 1.0F, 1.0F, alpha);
+        vertex(out, fr, tl, 0.38F, 0.05F, 1.0F, 1.0F, 1.0F, alpha);
+    }
+
+    static void vertex(VertexConsumer out, Frame fr, Vector3f p, float u, float v, float red, float green, float blue, float alpha) {
+        out.m_252986_(fr.m, p.x, p.y, p.z).m_85950_(red, green, blue, alpha).m_7421_(u, v).m_86008_(OverlayTexture.f_118083_).m_85969_(FULL_BRIGHT)
+                .m_252939_(fr.n, 0.0F, 1.0F, 0.0F).m_5752_();
+    }
+
+    /** A flat strip from a to b, w either side, turned to face the camera; both ways round (untextured passes). */
+    static void ribbon(VertexConsumer out, Matrix4f m, Vector3f a, Vector3f b, float w, float red, float green, float blue, float alpha) {
+        Vector3f along = new Vector3f(b).sub(a);
+        Vector3f side = new Vector3f(along).cross(new Vector3f(a).negate());
+        if (side.lengthSquared() < 1.0E-10F || alpha <= 0.003F) {
+            return;
+        }
+        side.normalize().mul(w);
+        Vector3f[] q = {new Vector3f(a).sub(side), new Vector3f(b).sub(side), new Vector3f(b).add(side), new Vector3f(a).add(side)};
+        for (int i = 0; i < 4; i++) {
+            out.m_252986_(m, q[i].x, q[i].y, q[i].z).m_85950_(red, green, blue, alpha).m_5752_();
+        }
+        for (int i = 3; i >= 0; i--) {
+            out.m_252986_(m, q[i].x, q[i].y, q[i].z).m_85950_(red, green, blue, alpha).m_5752_();
+        }
+    }
+
+    /** A soft round glow facing the camera: alpha in the middle, none at r (untextured passes). */
+    static void disc(VertexConsumer out, Matrix4f m, Vector3f c, float r, float red, float green, float blue, float alpha) {
+        if (alpha > 0.003F && r > 0.001F) {
+            ParentChildClient.band(out, m, c, toCam(c), 0.0F, r, red, green, blue, alpha, 0.0F);
+        }
+    }
+
+    /** A flat ring lying on the ground (normal up). */
+    static void groundRing(VertexConsumer out, Matrix4f m, Vector3f c, float inner, float outer, float red, float green, float blue, float a, float b) {
+        if (outer > 0.001F && (a > 0.003F || b > 0.003F)) {
+            ParentChildClient.band(out, m, c, new Vector3f(0.0F, 1.0F, 0.0F), inner, outer, red, green, blue, a, b);
+        }
+    }
+}

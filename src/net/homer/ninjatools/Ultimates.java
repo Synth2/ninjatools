@@ -61,6 +61,8 @@ final class Ultimates {
     static final int YIN_YANG = 39;
     /** My own non-canon pick (team autonomy, 2026-12-15): YinYangEclipse. */
     static final int ECLIPSE = 40;
+    /** Five Elements update (team autonomy, 2026-12-16): FireJutsu.Migraine. */
+    static final int SEARING_MIGRAINE = 41;
     /** Name, what it needs, and its tab in the menu, by id (the client shows these). */
     static final String[][] INFO = {
             {"Ultimate", "anyone, full meter", "General"},
@@ -104,6 +106,7 @@ final class Ultimates {
             {"Perfect Susanoo", "Madara's EMS, full meter", "Uchiha"},
             {"Yin-Yang Release: Erasure", "Yin Release + Yang Release in your inventory, full meter", "Elements"},
             {"Yin-Yang Release: Eclipse", "Yin Release + Yang Release in your inventory, full meter; over whoever you face", "Elements"},
+            {"Fire Release: Searing Migraine", "Fire Release, full meter; at whoever you face (or where you look)", "Elements"},
     };
     /** The menu's tabs, in order. */
     static final String[] CATEGORIES = {"General", "Naruto", "Minato", "Uchiha", "Kakashi", "Hashirama", "Sannin", "Beasts", "Akatsuki", "Elements", "Team"};
@@ -118,7 +121,7 @@ final class Ultimates {
             GOEMON, HEAVENLY_FOOT,
             SAND_FUNERAL, BLUE_CAT, WATER_SPIRAL, VOLCANO, BOIL_RAM, ACID_FLOOD, SCALE_DIVE, TENTACLE_BOMB, CREATION,
             HEART_STAB, SHARK_FRENZY,
-            WATER_SHARK, WATER_DRAGONS, WATER_BEAM, YIN_YANG, ECLIPSE,
+            SEARING_MIGRAINE, WATER_SHARK, WATER_DRAGONS, WATER_BEAM, YIN_YANG, ECLIPSE,
             RASENGAN_CHIDORI, PARENT_CHILD, SEAL, BOMB_ARROW,
     };
 
@@ -164,6 +167,7 @@ final class Ultimates {
             case HEAVENLY_FOOT -> Byakugo.footAvailable(p);
             case PERFECT_SUSANOO -> MadaraUlt.available(p);
             case YIN_YANG, ECLIPSE -> YinYangErasure.available(p);
+            case SEARING_MIGRAINE -> ElementUlts.fire(p);
             default -> false;
         };
     }

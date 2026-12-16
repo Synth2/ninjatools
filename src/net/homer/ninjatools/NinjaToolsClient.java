@@ -724,6 +724,7 @@ public final class NinjaToolsClient {
         GoemonClient.init();
         YinYangClient.init();
         YinYangEclipseClient.init();
+        ElementPackClient.init();
         EyeSlotsClient.init(modBus);
         KamuiClient.init();
         WaterWalkClient.init();
@@ -3733,6 +3734,13 @@ public final class NinjaToolsClient {
             String shoot = k(SHOOT_BALL);
             String awaken = k(AWAKEN);
             return new String[][] {
+                    {"Five Elements update: Fire", null},
+                    {"New Fire Release jutsu", "in Fire Release's own jutsu list (cycle as usual): unlocked on any Fire Release you carry"},
+                    {"Phoenix Flower", "six fireballs fan out and curve onto whoever you face; small bursts, sets them on fire"},
+                    {"Running Fire", "a line of fire races along the ground to them and erupts in a pillar under them; the line keeps burning a few seconds"},
+                    {"Fire Dragon Flame Bullet", "a fire dragon flies out weaving, bends toward them and explodes"},
+                    {"Fire Release: Searing Migraine", "Ultimates > Elements (Fire Release, full meter, " + sup + "): a huge fireball grows at your mouth, "
+                            + "you throw it and it bursts into a firestorm dome that keeps burning everyone inside"},
                     {"Clans update", null},
                     {"5 new clans", "Clans tab: Uchiha, Hyuga, Uzumaki, Nara, Akimichi (and Senju). Join one, switch any time"},
                     {"Uchiha", "born with the Sharingan; Fire Release 25% cheaper; +10% damage with a Sharingan on"},
