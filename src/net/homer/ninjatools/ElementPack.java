@@ -72,6 +72,9 @@ final class ElementPack {
     static final int WATER_WALL = 10;
     static final int WATERFALL = 11;
     static final int WATER_FANG = 12;
+    static final int CUTTING_WHIRLWIND = 20;
+    static final int GALE_PALM = 21;
+    static final int PRESSURE_DAMAGE = 22;
 
     /** One new jutsu: its name key (lang), release item, rank, chakra, SC cooldown (ticks) and what casting does. */
     interface CastFn {
@@ -88,7 +91,9 @@ final class ElementPack {
             new Spec("jutsu.ninjatools.fire_dragon", ItemKaton::block, 'A', 120.0D, 300L, FireJutsu::fireDragon),
             new Spec("jutsu.ninjatools.water_wall", ItemSuiton::block, 'B', 80.0D, 300L, WaterJutsu::waterWall),
             new Spec("jutsu.ninjatools.waterfall", ItemSuiton::block, 'A', 120.0D, 300L, WaterJutsu::waterfall),
-            new Spec("jutsu.ninjatools.water_fang", ItemSuiton::block, 'B', 60.0D, 200L, WaterJutsu::waterFang));
+            new Spec("jutsu.ninjatools.water_fang", ItemSuiton::block, 'B', 60.0D, 200L, WaterJutsu::waterFang),
+            new Spec("jutsu.ninjatools.cutting_whirlwind", ItemFuton::block, 'B', 60.0D, 200L, WindJutsu::cuttingWhirlwind),
+            new Spec("jutsu.ninjatools.gale_palm", ItemFuton::block, 'C', 40.0D, 120L, WindJutsu::galePalm));
 
     /** Spec -> its JutsuEnum (once injected). */
     private static final Map<Spec, ItemJutsu.JutsuEnum> INJECTED = new LinkedHashMap<>();
@@ -136,6 +141,7 @@ final class ElementPack {
         });
         FireJutsu.init();
         WaterJutsu.init();
+        WindJutsu.init();
     }
 
     static void start(Cast c) {
@@ -352,6 +358,18 @@ final class ElementPack {
     static Vec3 blockHit(ServerLevel level, Vec3 from, Vec3 to, Entity who) {
         BlockHitResult hit = level.m_45547_(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, who));
         return hit.m_6662_() == HitResult.Type.MISS ? null : hit.m_82450_();
+    }
+
+    /** Nothing solid between the two points. */
+    static boolean sees(ServerLevel level, Vec3 from, Vec3 to, Entity who) {
+        return blockHit(level, from, to, who) == null;
+    }
+
+    /** A point pulled back a little from where a flight hit a block (so checks from it don't start inside the block). */
+    static Vec3 backOff(Vec3 at, Vec3 from, double by) {
+        Vec3 d = from.m_82546_(at);
+        double len = d.m_82553_();
+        return len < 1.0E-6D ? at : at.m_82549_(d.m_82490_(Math.min(by, len) / len));
     }
 
     /** The ground under a point (up to depth down), or null. */

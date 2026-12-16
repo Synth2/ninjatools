@@ -36,6 +36,7 @@ import java.util.Map;
 final class ElementPackClient {
     static final ResourceLocation FIREBALL = new ResourceLocation("narutomod", "textures/fireball.png");
     static final ResourceLocation WATER = new ResourceLocation("narutomod", "textures/water1.png");
+    static final ResourceLocation WIND = new ResourceLocation("narutomod", "textures/whitewinds.png");
     static final int FULL_BRIGHT = 15728880;
 
     static final class State {
@@ -152,6 +153,7 @@ final class ElementPackClient {
         for (State s : STATES.values()) {
             FireJutsuClient.soft(soft, fr, s);
             WaterJutsuClient.soft(soft, fr, s);
+            WindJutsuClient.soft(soft, fr, s);
         }
         fr.buffers.m_109912_(FxTypes.SOFT);
 
@@ -171,11 +173,20 @@ final class ElementPackClient {
         }
         fr.buffers.m_109912_(water);
 
+        // 2c) SC's wind art
+        RenderType wind = UnlitTranslucentType.of(WIND);
+        VertexConsumer wnd = fr.buffers.m_6299_(wind);
+        for (State s : STATES.values()) {
+            WindJutsuClient.wind(wnd, fr, s);
+        }
+        fr.buffers.m_109912_(wind);
+
         // 3) added light
         VertexConsumer glow = fr.buffers.m_6299_(FxTypes.GLOW);
         for (State s : STATES.values()) {
             FireJutsuClient.glow(glow, fr, s);
             WaterJutsuClient.glow(glow, fr, s);
+            WindJutsuClient.glow(glow, fr, s);
         }
         fr.buffers.m_109912_(FxTypes.GLOW);
     }
@@ -273,6 +284,31 @@ final class ElementPackClient {
             vertex(out, fr, new Vector3f(x1, c.y + y1, z1), ub, v0, red, green, blue, alphaTop);
             vertex(out, fr, new Vector3f(x0, c.y + y1, z0), ua, v0, red, green, blue, alphaTop);
         }
+    }
+
+    /** A textured sphere round c (lat x lon quads); u runs round, v top to bottom, both offset (scrolling). */
+    static void sphere(VertexConsumer out, Frame fr, Vector3f c, float r, int lat, int lon, float uOff, float vOff, float uSpan, float vSpan,
+                       float red, float green, float blue, float alpha) {
+        if (r <= 0.001F || alpha <= 0.003F) {
+            return;
+        }
+        for (int i = 0; i < lat; i++) {
+            float t0 = (float) Math.PI * i / lat, t1 = (float) Math.PI * (i + 1) / lat;
+            for (int j = 0; j < lon; j++) {
+                float p0 = 6.2832F * j / lon, p1 = 6.2832F * (j + 1) / lon;
+                Vector3f a = onSphere(c, r, t0, p0), b = onSphere(c, r, t0, p1), d = onSphere(c, r, t1, p1), e = onSphere(c, r, t1, p0);
+                float ua = uOff + uSpan * j / lon, ub = uOff + uSpan * (j + 1) / lon, va = vOff + vSpan * i / lat, vb = vOff + vSpan * (i + 1) / lat;
+                vertex(out, fr, a, ua, va, red, green, blue, alpha);
+                vertex(out, fr, b, ub, va, red, green, blue, alpha);
+                vertex(out, fr, d, ub, vb, red, green, blue, alpha);
+                vertex(out, fr, e, ua, vb, red, green, blue, alpha);
+            }
+        }
+    }
+
+    private static Vector3f onSphere(Vector3f c, float r, float theta, float phi) {
+        float st = (float) Math.sin(theta);
+        return new Vector3f(c.x + r * st * (float) Math.cos(phi), c.y + r * (float) Math.cos(theta), c.z + r * st * (float) Math.sin(phi));
     }
 
     /** A textured tube along pts (relative to the camera) with a radius at each point, n sides; v runs along it. */

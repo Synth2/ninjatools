@@ -476,7 +476,7 @@ final class FireJutsu {
                 Vec3 block = ElementPack.blockHit(level, ball, next, p);
                 LivingEntity hit = touching(this, ball, block != null ? block : next, MIGRAINE_BALL * 0.8D);
                 if (hit != null || block != null || age - launchAt >= MIGRAINE_FLIGHT_MAX) {
-                    Vec3 end = block != null ? block : next;
+                    Vec3 end = block != null ? ElementPack.backOff(block, ball, 0.4D) : next;
                     centre = hit != null ? onSegment(ball, end, centre(hit)) : end;
                     Vec3 g = ElementPack.groundUnder(level, centre, 12.0D, p);
                     if (g != null) {
@@ -510,7 +510,8 @@ final class FireJutsu {
             List<LivingEntity> out = new ArrayList<>();
             for (LivingEntity e : ElementPack.targets(this, new AABB(centre, centre).m_82377_(r, 0.0D, r).m_82363_(0.0D, r, 0.0D).m_82363_(0.0D, -3.0D, 0.0D))) {
                 double dx = e.m_20185_() - centre.f_82479_, dz = e.m_20189_() - centre.f_82481_;
-                if (dx * dx + dz * dz <= r * r) {
+                // Not through walls: something solid between the storm's middle and them shelters them.
+                if (dx * dx + dz * dz <= r * r && ElementPack.sees(level, centre.m_82520_(0.0D, 1.2D, 0.0D), centre(e), p)) {
                     out.add(e);
                 }
             }

@@ -3740,6 +3740,10 @@ public final class NinjaToolsClient {
                             + "arrows and thrown things, blocks shots and jutsu at you (not punches)"},
                     {"Great Waterfall", "Water Release: a torrent pours down onto whoever you face, pinning them, then a ring wave throws everyone back"},
                     {"Water Fang Bullet", "Water Release: four water drills burst out of the ground round them and stab in"},
+                    {"Cutting Whirlwind", "Wind Release: three blades of wind sweep across in front of you, cutting and shoving everyone sideways"},
+                    {"Gale Palm", "Wind Release: a palm thrust fires an air cannon straight ahead; the first one it meets is blown far back"},
+                    {"Wind Release: Pressure Damage", "Ultimates > Elements (Wind Release, full meter, " + sup + "): a ball of crushed air over your hands, "
+                            + "thrown; it bursts into a sphere of wind, a shredding vortex spins them round and up, a last blast throws them out"},
                     {"Phoenix Flower", "six fireballs fan out and curve onto whoever you face; small bursts, sets them on fire"},
                     {"Running Fire", "a line of fire races along the ground to them and erupts in a pillar under them; the line keeps burning a few seconds"},
                     {"Fire Dragon Flame Bullet", "a fire dragon flies out weaving, bends toward them and explodes"},

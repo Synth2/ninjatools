@@ -4903,7 +4903,8 @@ final class NinjaCombat {
                 || RasenganChidori.busy(player) || ParentChild.busy(player) || BaryonUltimate.active(player) || ElementUlts.busy(player)
                 || Shurikenjutsu.busy(player) || SharkForm.frenzying(player) || TailedBeastArrow.busy(player)
                 || DoubleRasenshuriken.busy(player) || HeavenlyDrill.busy(player) || WoodDragon.busy(player)
-                || KamuiRaikiri.busy(player) || Byakugo.footBusy(player) || YinYangEclipse.busy(player) || FireJutsu.migraineBusy(player)) {
+                || KamuiRaikiri.busy(player) || Byakugo.footBusy(player) || YinYangEclipse.busy(player) || FireJutsu.migraineBusy(player)
+                || WindJutsu.pressureBusy(player)) {
             return;
         }
         if (pick == Ultimates.INDRA || pick == Ultimates.AUTO && IndraArrow.available(player)) {
@@ -4978,6 +4979,14 @@ final class NinjaCombat {
             syncMeter(player, s);
             s.exReadyUntil = -1L;
             YinYangEclipse.start(player, findTarget(player, ElementUlts.RANGE));
+            return;
+        }
+        if (s.meter >= 100.0F && pick == Ultimates.PRESSURE_DAMAGE && ElementUlts.wind(player)) {
+            // Five Elements update: a ball of crushed air at whoever is in front (or where you look), a vortex.
+            s.meter = 0.0F;
+            syncMeter(player, s);
+            s.exReadyUntil = -1L;
+            WindJutsu.startPressure(player, findTarget(player, ElementUlts.RANGE));
             return;
         }
         if (s.meter >= 100.0F && pick == Ultimates.SEARING_MIGRAINE && ElementUlts.fire(player)) {
