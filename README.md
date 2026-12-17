@@ -72,3 +72,10 @@ Prism Launcher install, packs `res/` and the classes into `ninjatools-<version>.
 Minecraft methods are called by their SRG names (`m_xxxxx_`). See `tools/srg.py`.
 
 `tools/preview/` holds the scripts that draw offline concept images of moves and effects.
+
+## How it's made
+
+Ninja Tools is built with AI coding agents (Claude Code, Codex, Gemini). I decide what each feature should do and how
+it should feel, test every build in-game, and send the agents back when something looks or plays wrong. Agents also
+review each other's work in dedicated bug hunts. `HANDOFF.md` is the shared notebook that lets one agent pick up where
+another left off, and `tools/*-test` hold regression tests for past bugs.
