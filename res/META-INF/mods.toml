@@ -4,9 +4,9 @@ license="All rights reserved"
 
 [[mods]]
 modId="ninjatools"
-version="4.261.2"
+version="4.313.0"
 displayName="Ninja Tools"
-description="Cheat commands and a menu (key N) for ShinobiCraft"
+description="Combat and content overhaul for ShinobiCraft: fighting-game melee, character ultimates, modes, clans, Five Elements jutsu, anime effects, and a menu with cheats"
 
 [[dependencies.ninjatools]]
     modId="forge"
