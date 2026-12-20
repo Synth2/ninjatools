@@ -179,3 +179,8 @@ User: "remake the rasenshuriken with your new abilities". Same two user referenc
 - Preview: `tools/preview/water_sever_preview.py` -> `~/Pictures/ninjatools-previews/water_severing_wave.png`.
 - Files touched: `ElementPack.java`, `ElementPackClient.java`, `WaterJutsu.java`, `WaterJutsuClient.java`, `NinjaCombat.java`, `res/assets/ninjatools/lang/en_us.json`, `res/META-INF/mods.toml`, `res/META-INF/MANIFEST.MF`, `tools/preview/water_sever_preview.py`, `HANDOFF.md`. Backups in `old/*.java.4.313.0` and `old/ninjatools-4.313.0.jar`.
 - **Not yet tested in game.** Verify via `latest.log`: `[ninjatools/elements]` "Water Severing Wave" and "Water Severing Wave cut ...".
+
+## 4.314.0 rolled back to 4.313.0 (2026-12-20, Gemini 4 Neon)
+- User tested Water Severing Wave (Suidanha) in-game (fired/hit in `latest.log`) and disliked visuals, damage, feel, and knockback; asked to scrap it.
+- Restored `ElementPack.java`, `ElementPackClient.java`, `WaterJutsu.java`, `WaterJutsuClient.java`, `NinjaCombat.java`, `res/assets/ninjatools/lang/en_us.json`, `res/META-INF/mods.toml`, and `res/META-INF/MANIFEST.MF` to `4.313.0` (`dca5e4c`); removed `tools/preview/water_sever_preview.py`.
+- Rebuilt and installed `ninjatools-4.313.0.jar` into Prism `e1/minecraft/mods/` (moved `ninjatools-4.314.0.jar` to `old/`). Five Elements pack (`4.309.0`–`4.313.0`) untouched. Restart Minecraft to load `4.313.0`.

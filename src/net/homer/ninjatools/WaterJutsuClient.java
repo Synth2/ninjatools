@@ -10,9 +10,8 @@ import org.joml.Vector3f;
  * - Great Waterfall: water churning high over them, a torrent pouring down onto them, spray at the bottom, then a
  *   ring wave racing outward.
  * - Water Fang Bullet: four twisting water drills bursting out of the ground, curving in and stabbing them.
- * - Water Severing Wave: a razor-thin pressurized jet blasting from your mouth, sweeping a thin mist wake as you turn.
  * Packet: Wall a = your feet, f = age; Waterfall a = the ground point, f = age; Fang a = their middle, b = the ground
- * under them, f = age; Sever a = tip, b = mouth, f = age.
+ * under them, f = age.
  */
 final class WaterJutsuClient {
     private WaterJutsuClient() {
@@ -38,13 +37,6 @@ final class WaterJutsuClient {
     /** Bottom of the torrent: falls from the top to the ground in its first 5 ticks. */
     private static float torrentBottom(float a) {
         return (float) WaterJutsu.FALL_HIGH * (1.0F - ElementPackClient.easeOut((a - WaterJutsu.FALL_GATHER) / 5.0F));
-    }
-
-    private static float severFade(float a) {
-        if (a <= WaterJutsu.SEVER_ACTIVE) {
-            return 1.0F;
-        }
-        return Math.max(0.0F, 1.0F - (a - WaterJutsu.SEVER_ACTIVE) / (float) (WaterJutsu.SEVER_END - WaterJutsu.SEVER_ACTIVE));
     }
 
     // ---------------------------------------------------------------- water (SC's art)
@@ -101,27 +93,6 @@ final class WaterJutsuClient {
                     }
                     ElementPackClient.tube(out, fr, pts, radii, 8, -fr.time * 0.3F, 0.18F, 0.85F, 0.95F, 1.0F, 0.85F * alpha);
                 }
-            }
-            case ElementPack.WATER_SEVER -> {
-                if (s.b == null) {
-                    return;
-                }
-                float fade = severFade(a);
-                if (fade <= 0.01F) {
-                    return;
-                }
-                Vector3f from = ElementPackClient.rel(ElementPackClient.atB(s, fr.partial), fr.cam);
-                Vector3f tip = ElementPackClient.rel(ElementPackClient.at(s, fr.partial), fr.cam);
-                int n = 8;
-                Vector3f[] pts = new Vector3f[n];
-                float[] radii = new float[n];
-                for (int k = 0; k < n; k++) {
-                    float t = k / (float) (n - 1);
-                    pts[k] = new Vector3f(from).lerp(tip, t);
-                    float r = k == 0 ? 0.045F : k == n - 1 ? 0.022F : 0.085F * (1.0F - 0.35F * t);
-                    radii[k] = r * (0.5F + 0.5F * fade);
-                }
-                ElementPackClient.tube(out, fr, pts, radii, 8, -fr.time * 0.95F, 0.12F, 0.82F, 0.95F, 1.0F, 0.9F * fade);
             }
             default -> {
             }
@@ -239,58 +210,17 @@ final class WaterJutsuClient {
                     }
                 }
             }
-            case ElementPack.WATER_SEVER -> {
-                if (s.b == null) {
-                    return;
-                }
-                float fade = severFade(a);
-                if (fade <= 0.01F) {
-                    return;
-                }
-                Vector3f from = ElementPackClient.rel(ElementPackClient.atB(s, fr.partial), fr.cam);
-                Vector3f tip = ElementPackClient.rel(ElementPackClient.at(s, fr.partial), fr.cam);
-                // Crisp white high-pressure core line.
-                ElementPackClient.ribbon(out, fr.m, from, tip, 0.032F * fade, 0.96F, 0.99F, 1.0F, 0.92F * fade);
-                // Thin sweeping mist arc across the recent tip positions.
-                int n = s.path.size();
-                for (int i = 0; i < n; i++) {
-                    Vector3f p0 = ElementPackClient.rel(s.path.get(i), fr.cam);
-                    Vector3f p1 = i + 1 < n ? ElementPackClient.rel(s.path.get(i + 1), fr.cam) : tip;
-                    float k = (i + 1) / (float) (n + 1);
-                    ElementPackClient.ribbon(out, fr.m, p0, p1, 0.055F * k, 0.85F, 0.96F, 1.0F, 0.55F * k * fade);
-                    Vector3f m0 = new Vector3f(from).lerp(p0, 0.65F);
-                    Vector3f m1 = new Vector3f(from).lerp(p1, 0.65F);
-                    ElementPackClient.ribbon(out, fr.m, m0, m1, 0.035F * k, 0.9F, 0.97F, 1.0F, 0.35F * k * fade);
-                }
-                // Small crisp spray at the cutting tip and mouth.
-                ElementPackClient.disc(out, fr.m, from, 0.22F * fade, 0.92F, 0.98F, 1.0F, 0.55F * fade);
-                for (int i = 0; i < 4; i++) {
-                    float ang = i * 1.5708F + fr.time * 0.45F;
-                    float k = (fr.time * 0.22F + ElementPackClient.hash(i, s.id)) % 1.0F;
-                    Vector3f sp = new Vector3f(tip).add((float) Math.cos(ang) * 0.35F * k, (0.15F + 0.25F * (float) Math.sin(ang * 2.0F)) * k,
-                            (float) Math.sin(ang) * 0.35F * k);
-                    ElementPackClient.disc(out, fr.m, sp, (0.2F + 0.18F * k) * fade, 1.0F, 1.0F, 1.0F, 0.6F * (1.0F - k) * fade);
-                }
-            }
             default -> {
             }
         }
     }
 
     static void glow(VertexConsumer out, ElementPackClient.Frame fr, ElementPackClient.State s) {
-        float a = s.f + fr.partial;
         if (s.kind == ElementPack.WATERFALL) {
+            float a = s.f + fr.partial;
             if (a < WaterJutsu.FALL_GATHER) {
                 Vector3f top = ElementPackClient.rel(s.a.m_82520_(0.0D, WaterJutsu.FALL_HIGH, 0.0D), fr.cam);
                 ElementPackClient.disc(out, fr.m, top, 6.0F * ElementPackClient.easeOut(a / WaterJutsu.FALL_GATHER), 0.3F, 0.55F, 1.0F, 0.25F);
-            }
-        } else if (s.kind == ElementPack.WATER_SEVER && s.b != null) {
-            float fade = severFade(a);
-            if (fade > 0.01F) {
-                Vector3f from = ElementPackClient.rel(ElementPackClient.atB(s, fr.partial), fr.cam);
-                Vector3f tip = ElementPackClient.rel(ElementPackClient.at(s, fr.partial), fr.cam);
-                ElementPackClient.ribbon(out, fr.m, from, tip, 0.055F * fade, 0.55F, 0.9F, 1.0F, 0.28F * fade);
-                ElementPackClient.disc(out, fr.m, tip, 0.35F * fade, 0.7F, 0.95F, 1.0F, 0.22F * fade);
             }
         }
     }

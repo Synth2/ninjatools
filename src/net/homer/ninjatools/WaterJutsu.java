@@ -7,7 +7,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
@@ -15,7 +14,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
-import net.narutomod.item.ItemJutsu;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -27,15 +25,12 @@ import java.util.Set;
  * - Great Waterfall (Daibakufu): a torrent pours down from high over whoever you face, pinning them down, then
  *   spreads out as a wave that throws everyone back.
  * - Water Fang Bullet (Suiga Dan): four water drills burst out of the ground round them, spiral up and stab in.
- * - Water Severing Wave (Suidanha): a razor-thin pressurized jet spat from the mouth that sweeps where you aim,
- *   slicing through guards/shields and popping targets up with brief hitstun for melee follow-ups.
  * Blocks are never touched.
  *
  * SRG names: m_20182_ position, m_20185_/m_20186_/m_20189_ getX/Y/Z, m_20206_ getBbHeight, m_45976_
  * getEntitiesOfClass, m_19749_ getOwner, m_146870_ discard, m_7640_ getDirectEntity, m_7639_ getEntity, m_20184_
  * getDeltaMovement, m_20256_ setDeltaMovement, f_19864_ hurtMarked, m_7292_ addEffect, m_6084_ isAlive, m_213877_
- * isRemoved, m_7755_ getName, m_20148_ getUUID, m_146892_ getEyePosition, m_20154_ getLookAngle, m_20191_
- * getBoundingBox, m_82400_ inflate, m_82390_ contains, m_82371_ clip, m_21254_ isBlocking, m_36384_ disableShield.
+ * isRemoved, m_7755_ getName, m_20148_ getUUID.
  */
 final class WaterJutsu {
     private WaterJutsu() {
@@ -283,113 +278,6 @@ final class WaterJutsu {
             }
             ElementPack.fx(this, ElementPack.WATER_FANG, aim, ground, age);
             return age >= FANG_END;
-        }
-    }
-
-    // ================================================================ Water Severing Wave (Suidanha)
-
-    static final double SEVER_REACH = 14.0D;
-    static final int SEVER_OUT = 2;
-    static final int SEVER_ACTIVE = 10;
-    static final int SEVER_END = 13;
-
-    private static Vec3 mouth(ServerPlayer p) {
-        Vec3 eye = p.m_146892_();
-        Vec3 want = eye.m_82520_(0.0D, -0.18D, 0.0D).m_82549_(p.m_20154_().m_82490_(0.55D));
-        return FireJutsu.clipped(p, eye, want);
-    }
-
-    /** Reach fraction (0..1 of SEVER_REACH) at age a: shoots out fast, holds full length, tapers off. */
-    static float severLength(float a) {
-        if (a < SEVER_OUT) {
-            return Math.max(0.25F, a / SEVER_OUT);
-        }
-        return 1.0F;
-    }
-
-    static boolean severingWave(ServerPlayer p, ItemStack release) {
-        if (ElementPack.busy(p, Sever.class)) {
-            ElementPack.say(p, "Water Severing Wave: already active");
-            return false;
-        }
-        NinjaCombat.animate(p, "ninjatools:seal_palm_right", 1.5F);
-        NinjaCombat.scSound(p, "waterblast", SoundEvents.f_11705_, 1.2F, 1.7F);
-        NinjaCombat.scSound(p, "waterstream", SoundEvents.f_11705_, 1.3F, 1.85F);
-        ElementPack.start(new Sever(p));
-        ElementPack.LOG.info("{}: Water Severing Wave", p.m_7755_().getString());
-        return true;
-    }
-
-    /** Packet: a = tip (clipped by blocks), b = mouth, f = age. */
-    static final class Sever extends ElementPack.Cast {
-        final Set<LivingEntity> cut = new HashSet<>();
-        Vec3 prevDir;
-
-        Sever(ServerPlayer p) {
-            super(p);
-            this.prevDir = p.m_20154_();
-        }
-
-        @Override
-        boolean tick() {
-            if (ElementPack.gone(this)) {
-                return true;
-            }
-            Vec3 from = mouth(p);
-            Vec3 dir = p.m_20154_();
-            double len = SEVER_REACH * severLength(age);
-            Vec3 delta = dir.m_82546_(prevDir);
-            Vec3 sweep = new Vec3(delta.f_82479_, 0.0D, delta.f_82481_);
-            sweep = sweep.m_82556_() > 1.0E-4D ? sweep.m_82541_() : new Vec3(dir.f_82479_, 0.0D, dir.f_82481_).m_82541_();
-
-            if (age <= SEVER_ACTIVE) {
-                int steps = age == 1 ? 1 : 3;
-                for (int s = 1; s <= steps; s++) {
-                    double k = s / (double) steps;
-                    Vec3 subDir = prevDir.m_82549_(delta.m_82490_(k));
-                    subDir = subDir.m_82556_() > 1.0E-6D ? subDir.m_82541_() : dir;
-                    Vec3 subWant = from.m_82549_(subDir.m_82490_(len));
-                    Vec3 subBlock = ElementPack.blockHit(level, from, subWant, p);
-                    Vec3 subTip = subBlock != null ? subBlock : subWant;
-                    for (LivingEntity e : ElementPack.targets(this, new AABB(from, subTip).m_82400_(1.0D))) {
-                        AABB bb = e.m_20191_().m_82400_(0.32D);
-                        if (!(bb.m_82390_(from) || bb.m_82371_(from, subTip).isPresent())) {
-                            continue;
-                        }
-                        if (!cut.add(e) || !ElementPack.sees(level, from, centre(e), p)) {
-                            continue;
-                        }
-                        if (!WaterJutsu.walled(e)) {
-                            if (e instanceof ServerPlayer sp && NinjaCombat.blocks(sp, ItemJutsu.causeJutsuDamage(p, p))) {
-                                NinjaCombat.guardBreak(p, sp);
-                            }
-                            if (e instanceof Player pl && pl.m_21254_()) {
-                                pl.m_36384_(true);
-                            }
-                        }
-                        if (ElementPack.hurt(p, e, 10.0F)) {
-                            Hitstun.stun(e, 8);
-                            Vec3 v = e.m_20184_();
-                            e.m_20256_(new Vec3(v.f_82479_ * 0.35D + sweep.f_82479_ * 0.34D,
-                                    Math.max(v.f_82480_ * 0.3D, 0.0D) + 0.38D,
-                                    v.f_82481_ * 0.35D + sweep.f_82481_ * 0.34D));
-                            e.f_19864_ = true;
-                            NinjaCombat.scSound(level, centre(e), "waterblast", SoundEvents.f_11705_, 0.9F, 1.9F);
-                            ElementPack.LOG.info("{}: Water Severing Wave cut {}", p.m_7755_().getString(), e.m_7755_().getString());
-                        }
-                    }
-                }
-            }
-
-            Vec3 want = from.m_82549_(dir.m_82490_(len));
-            Vec3 block = ElementPack.blockHit(level, from, want, p);
-            Vec3 tip = block != null ? block : want;
-            if (block != null && age <= SEVER_ACTIVE && age % 3 == 1) {
-                NinjaCombat.scSound(level, tip, "waterstream", SoundEvents.f_11705_, 0.45F, 1.95F);
-            }
-            prevDir = dir;
-            ElementPack.fx(this, ElementPack.WATER_SEVER, tip, from, age);
-            return age >= SEVER_END;
         }
     }
 }
