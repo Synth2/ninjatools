@@ -587,6 +587,7 @@ public final class NinjaToolsClient {
     private static final int GLFW_KEY_O = 79;
     /** Kaguya's dimensions (Rinnegan). */
     private static final KeyMapping DIMENSION = new KeyMapping("key.ninjatools.dimension", GLFW_KEY_O, "key.categories.ninjatools");
+    private static final KeyMapping LOCK_ON = new KeyMapping("key.ninjatools.lock_on", GLFW_KEY_H, "key.categories.ninjatools");
     private static int meter;
     /** Ultimate hit-stop: tinted screen with cinema bars, then a white flash when the punch lands. */
     private static int slowMoTicks;
@@ -674,6 +675,7 @@ public final class NinjaToolsClient {
             event.register(AWAKEN);
             event.register(CHARGE);
             event.register(HEAL);
+            event.register(LOCK_ON);
         });
         Afterimages.init();
         OrbClient.init();
@@ -730,6 +732,7 @@ public final class NinjaToolsClient {
         WaterWalkClient.init();
         ModesWheel.init();
         DimensionWheel.init();
+        LockOnClient.init();
         JutsuHud.init();
         InfiniteTsukuyomiClient.init();
         MoonClient.init(modBus);
@@ -745,6 +748,7 @@ public final class NinjaToolsClient {
             return;
         }
         Minecraft mc = Minecraft.m_91087_();
+        LockOnClient.tick(mc, LOCK_ON);
         // Tap the menu key: the menu; hold it: the Modes wheel (ModesWheel).
         ModesWheel.tick(mc, OPEN_MENU, () -> mc.m_91152_(TabScreen.open(TabScreen.lastTab)), 0);
         // Mode keys: tap = transform (on / next stage, sneak = off), hold = the modes wheel to SELECT that slot's mode.
@@ -1231,6 +1235,10 @@ public final class NinjaToolsClient {
 
     /** The living entity closest to where you aim, within the cone given by minDot, up to range blocks away. */
     private static LivingEntity aimedTarget(LocalPlayer player, double range, double minDot) {
+        LivingEntity locked = LockOnClient.targetWithin(player, range);
+        if (locked != null) {
+            return locked;
+        }
         Vec3 eye = player.m_20299_(1.0F);
         Vec3 look = player.m_20154_();
         double bestDot = minDot;
@@ -1900,6 +1908,7 @@ public final class NinjaToolsClient {
         drawSealMeter(event.getGuiGraphics());
         CooldownHud.draw(event.getGuiGraphics(), Minecraft.m_91087_());
         JutsuHud.draw(event.getGuiGraphics(), Minecraft.m_91087_());
+        LockOnClient.drawHud(event.getGuiGraphics(), Minecraft.m_91087_());
         if (comboHits < 2 || comboAge > COMBO_SHOW + RATING_SHOW) {
             return;
         }
@@ -3593,6 +3602,7 @@ public final class NinjaToolsClient {
                     {"Movement", null},
                     {"Chakra dash", k(DASH) + " (forward): rocket at the enemy in front of you, stop in front of them"},
                     {"Ninja step", "back or sideways + " + k(DASH) + ": quick dodge step"},
+                    {"Target Lock-On", k(LOCK_ON) + " toggles camera & move lock onto the enemy you face (tap again to unlock)"},
                     {"Jutsu rush", atk + " at an enemy (16 blocks) with a Rasengan/Chidori out: rush in and hit them"},
                     {"Chidori", "makes you fast; running charges it (sparks trail behind). The hit impales them on your "
                             + "arm, carries them, then they drop paralysed and bleeding. The rush only homes in with a Sharingan"},

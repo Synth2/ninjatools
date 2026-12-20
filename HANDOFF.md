@@ -184,3 +184,13 @@ User: "remake the rasenshuriken with your new abilities". Same two user referenc
 - User tested Water Severing Wave (Suidanha) in-game (fired/hit in `latest.log`) and disliked visuals, damage, feel, and knockback; asked to scrap it.
 - Restored `ElementPack.java`, `ElementPackClient.java`, `WaterJutsu.java`, `WaterJutsuClient.java`, `NinjaCombat.java`, `res/assets/ninjatools/lang/en_us.json`, `res/META-INF/mods.toml`, and `res/META-INF/MANIFEST.MF` to `4.313.0` (`dca5e4c`); removed `tools/preview/water_sever_preview.py`.
 - Rebuilt and installed `ninjatools-4.313.0.jar` into Prism `e1/minecraft/mods/` (moved `ninjatools-4.314.0.jar` to `old/`). Five Elements pack (`4.309.0`–`4.313.0`) untouched. Restart Minecraft to load `4.313.0`.
+
+## 4.315.0 (2026-12-20, Gemini 4 Neon) — 3D Target Lock-On
+- Added client-only **Target Lock-On** (`LockOnClient.java`, key `key.ninjatools.lock_on`, default **H** as chosen by user; no server/packet changes needed).
+- Smooth frame-rate-independent camera + player facing tracking in `TickEvent.RenderTickEvent` (`Phase.START`, `EventPriority.LOW`, before `Camera.setup` so 1st and 3rd person both track with zero 1-frame lag; pauses while screens/pause/`ModesWheel`/`DimensionWheel` are open).
+- Acquires visible non-ally target within 28 blocks (prefers players/mobs/SC ninjas near crosshair); auto-unlocks on death, world change, invisibility, >36 blocks, or 2 s out of line of sight.
+- Hooks into `NinjaToolsClient.aimedTarget` so Chakra Dash, Ninja Step orbiting, M1 assist, Blink Strikes, Body Flicker, Grab, Dynamic Entry, Rising Fist, Tornado, and Jutsu Rush stay locked on your target.
+- Renders a minimal rotating diamond L-bracket reticle pulled cleanly in front of the target's chest (`FxTypes.SOFT` + `GLOW`, small elapsed `lockAge` clock) and a compact top-center target name/distance/HP pill; added to Moves tab.
+- Preview: `tools/preview/lock_on_preview.py` -> `~/Pictures/ninjatools-previews/lock_on.png`.
+- Files touched: `LockOnClient.java` (new), `NinjaToolsClient.java`, `ModesWheel.java`, `DimensionWheel.java`, `res/assets/ninjatools/lang/en_us.json`, `res/META-INF/mods.toml`, `res/META-INF/MANIFEST.MF`, `tools/preview/lock_on_preview.py`, `HANDOFF.md`. Backups in `old/*.java.4.313.0`.
+- **Not yet tested in game.** Verify via `latest.log`: `[ninjatools/lockon]` lock/unlock lines.

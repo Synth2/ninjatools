@@ -31,6 +31,10 @@ final class ModesWheel {
 
     private static boolean tracking;
     private static boolean open;
+
+    static boolean isOpen() {
+        return open;
+    }
     private static int held;
     private static float yaw;
     private static float pitch;
