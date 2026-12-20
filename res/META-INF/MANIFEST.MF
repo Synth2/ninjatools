@@ -1,4 +1,4 @@
 Manifest-Version: 1.0
 Implementation-Title: ninjatools
-Implementation-Version: 4.315.0
+Implementation-Version: 4.316.0
 

@@ -101,10 +101,13 @@ public final class NinjaToolsClient {
     private static long armSweepReady;
     /** The attack key was let go since the last whoosh (HitSounds.swing). */
     private static boolean swingArmed = true;
-    private static final int DASH_COOLDOWN = 16;
+    private static final int DASH_COOLDOWN = 14;
+    private static final int STEP_COOLDOWN = 7;
     private static int dashCooldown;
-    /** One air dash until you land again. */
+    private static int stepCooldown;
+    /** One air chakra dash and one air ninja step until you land again. */
     private static boolean airDashUsed;
+    private static boolean airStepUsed;
     /**
      * Storm-style dash. Forward: a chakra dash that homes in on the enemy in front of you (into the air too) and stops
      * right in front of them, or flies straight where you look if nobody's there. Back or sideways: a quick ninja step.
@@ -475,25 +478,30 @@ public final class NinjaToolsClient {
     private static double dashY;
     private static double dashZ;
     private static double dashSpeed;
-    private static final int CHAKRA_DASH_TICKS = 20;
-    /** The no-target chakra dash: longer (was 6), steered by where you look, your speed carried out of it. */
+    private static final int CHAKRA_DASH_TICKS = 18;
+    /** The no-target chakra dash: steered by where you look, your speed carried out of it. */
     private static final int STRAIGHT_DASH_TICKS = 10;
     private static boolean chakraStraight;
+    private static boolean stepMode;
+    private static float dashCurve;
+    private static double dashStartDist;
+    private static double stepStrafe;
+    private static double stepOrbitDist;
     private static int dashElapsed;
     private static int dashHops;
     /** Arrived next to them: next tick you stop (or move with them, in the air) instead of flying on past. */
     private static LivingEntity dashBrake;
-    private static final int STEP_TICKS = 4;
-    private static final double CHAKRA_DASH_SPEED = 2.0D;
-    private static final double CHASE_DASH_SPEED = 3.6D;
-    private static final double STEP_SPEED = 0.9D;
-    private static final double MAX_DASH_SPEED = 6.0D;
+    private static final int STEP_TICKS = 6;
+    private static final double CHAKRA_DASH_SPEED = 1.65D;
+    private static final double CHASE_DASH_SPEED = 3.4D;
+    private static final double STEP_SPEED = 1.35D;
+    private static final double MAX_DASH_SPEED = 5.5D;
     /** Flash Step (Lightning Chakra Mode): dash speed multiplier, and how far past the normal top speed it may go. */
-    private static final double FLASH_STEP_SPEED = 1.6D;
+    private static final double FLASH_STEP_SPEED = 1.55D;
     private static final double FLASH_STEP_MAX = 1.5D;
     private static final double DASH_HOMING_RANGE = 24.0D;
-    /** Stop this far from the target's center, ready to hit. */
-    private static final double DASH_STOP = 1.2D;
+    /** Stop this far from the target's center, ready to punch right into a combo. */
+    private static final double DASH_STOP = 1.35D;
     /** Jutsu rush: with a Rasengan or Chidori in hand, M1 at an enemy rushes you into them so the jutsu connects. */
     private static boolean jutsuRush;
     /** Flying Thunder God key: held this many ticks for a kunai rain. */
@@ -814,20 +822,31 @@ public final class NinjaToolsClient {
         if (dashCooldown > 0) {
             dashCooldown--;
         }
+        if (stepCooldown > 0) {
+            stepCooldown--;
+        }
         LocalPlayer player = mc.f_91074_;
         // A real press of the jump key (not just being off the ground: hit-stop and knocks lift you too).
         boolean jumpDown = mc.f_91066_.f_92089_.m_90857_();
-        if (jumpDown && !jumpWasDown && mc.f_91080_ == null) {
+        boolean jumpJustPressed = jumpDown && !jumpWasDown && mc.f_91080_ == null;
+        if (jumpJustPressed) {
             lastJumpPress = clientTicks;
+            if (player != null && dashTicksLeft > 0 && !stepMode && !jutsuRush && dashElapsed >= 2) {
+                cancelDash(player, true);
+            }
         }
         jumpWasDown = jumpDown;
         // (Karma Stage 3 float removed 2026-11-12, user: "the flight mode of karma ... just remove it"; karmaFloat unused.)
         if (player != null && player.m_20096_()) {
             airDashUsed = false;
+            airStepUsed = false;
             airJumps = 0;
             wallKicks = 0;
             doubleJumpArmed = false;
             hurricaneUsed = false;
+        }
+        if (player != null && dashTicksLeft > 0 && !stepMode && !jutsuRush && dashElapsed >= 2 && player.m_6144_()) {
+            cancelDash(player, false);
         }
         if (player != null) {
             tickDash(player);
@@ -996,6 +1015,9 @@ public final class NinjaToolsClient {
         }
         // Rising Thunder Fist: a click with its key (a tick either way) makes it electric; clicks during it don't punch.
         lastAttackClick = clientTicks;
+        if (dashTicksLeft > 0 && !stepMode && !jutsuRush && dashElapsed >= 1) {
+            cancelDash(player, false);
+        }
         if (clientTicks <= crouchDashUntil) {
             if (clientTicks - crouchDashStart <= 1) {
                 fistElectric = true;
@@ -2002,6 +2024,22 @@ public final class NinjaToolsClient {
         dashTicksLeft = 0;
         dashTarget = null;
         jutsuRush = false;
+        chakraStraight = false;
+        stepMode = false;
+        dashCurve = 0.0F;
+    }
+
+    /** Clean early cancel out of a Chakra Dash (jump, guard, attack, or step-cancel); drops server dash pose at once. */
+    private static void cancelDash(LocalPlayer player, boolean keepMomentum) {
+        stopDash();
+        dashBrake = null;
+        Vec3 v = player.m_20184_();
+        if (!keepMomentum) {
+            player.m_20334_(v.f_82479_ * 0.3D, v.f_82480_, v.f_82481_ * 0.3D);
+        } else {
+            player.m_20334_(v.f_82479_ * 0.55D, Math.max(v.f_82480_, 0.42D), v.f_82481_ * 0.55D);
+        }
+        NinjaNet.sendAction(NinjaNet.DASH, -1.0F);
     }
 
     /** From the server: your tailed beast and its cloak (BeastPassives). */
@@ -2370,12 +2408,48 @@ public final class NinjaToolsClient {
         }
         dashTicksLeft--;
         dashElapsed++;
-        // A quick ramp up to full speed.
-        double ramp = Math.min(1.0D, 0.55D + 0.22D * dashElapsed);
+        if (stepMode) {
+            // Snappy Storm-style Ninja Step: explosive burst tapering cleanly to a firm stop (zero ice-slide).
+            // When locked onto a target and stepping sideways, orbit around them at fighting distance.
+            LivingEntity locked = stepStrafe != 0.0D ? LockOnClient.target(Minecraft.m_91087_()) : null;
+            if (locked != null) {
+                double tx = locked.m_20185_() - player.m_20185_();
+                double tz = locked.m_20189_() - player.m_20189_();
+                double hdist = Math.hypot(tx, tz);
+                if (hdist > 0.35D) {
+                    double ux = tx / hdist, uz = tz / hdist;
+                    // Unit left perpendicular to player->target, signed by strafe (+1 left, -1 right).
+                    double sign = Math.signum(stepStrafe);
+                    double ox = uz * sign, oz = -ux * sign;
+                    // Gentle radial hold so the orbit stays circular instead of drifting outward.
+                    double radial = Math.max(-0.25D, Math.min(0.45D, (hdist - stepOrbitDist) * 0.32D));
+                    double dx = ox + ux * radial;
+                    double dz = oz + uz * radial;
+                    double dl = Math.hypot(dx, dz);
+                    if (dl > 1.0E-4D) {
+                        dashX = dx / dl;
+                        dashZ = dz / dl;
+                    }
+                }
+            }
+            double[] curve = {1.25D, 1.12D, 0.96D, 0.78D, 0.58D, 0.30D};
+            double mult = curve[Math.min(curve.length - 1, Math.max(0, dashElapsed - 1))];
+            double vy = dashElapsed == 1 && player.m_20096_() ? 0.22D
+                    : (player.m_20096_() ? player.m_20184_().f_82480_ : Math.max(player.m_20184_().f_82480_, -0.06D));
+            player.m_20334_(dashX * dashSpeed * mult, vy, dashZ * dashSpeed * mult);
+            if (dashTicksLeft == 0) {
+                stepMode = false;
+            }
+            return;
+        }
+        // A snappy 2-tick ramp up to full Chakra Dash speed.
+        double ramp = Math.min(1.0D, 0.72D + 0.20D * dashElapsed);
         if (dashTarget != null) {
-            // Homing: aim at the target's chest every tick, through the air too; stop just in front of them.
+            // Homing: aim at the target's chest every tick, through the air too; stop right in punch range.
             if (!dashTarget.m_6084_()) {
                 dashTicksLeft = 0;
+                dashTarget = null;
+                NinjaNet.sendAction(NinjaNet.DASH, -1.0F);
                 return;
             }
             Vec3 to = dashTarget.m_20182_().m_82520_(0.0D, dashTarget.m_20206_() * 0.5D, 0.0D)
@@ -2386,6 +2460,7 @@ public final class NinjaToolsClient {
                 Vec3 arrive = to.m_82541_().m_82490_(Math.max(0.0D, dist - stop));
                 player.m_20334_(arrive.f_82479_, arrive.f_82480_, arrive.f_82481_);
                 dashTicksLeft = 0;
+                dashCurve = 0.0F;
                 dashBrake = dashTarget;
                 if (jutsuRush) {
                     // Slam it in: also a real attack, for jutsu that hit through your punch.
@@ -2395,10 +2470,29 @@ public final class NinjaToolsClient {
                 }
                 return;
             }
-            dashX = to.f_82479_ / dist;
-            dashY = to.f_82480_ / dist;
-            dashZ = to.f_82481_ / dist;
+            double ux = to.f_82479_ / dist, uy = to.f_82480_ / dist, uz = to.f_82481_ / dist;
+            // Curved Storm Chakra Dash when holding W+A or W+D: arcs around the side and converges cleanly on target.
+            if (dashCurve != 0.0F && dist > 2.2D) {
+                double h = Math.hypot(ux, uz);
+                if (h > 1.0E-3D) {
+                    double frac = Math.max(0.0D, Math.min(1.0D, dist / Math.max(4.0D, dashStartDist)));
+                    double bend = Math.sin(frac * Math.PI) * 0.55D * dashCurve;
+                    double lx = (uz / h) * bend, lz = (-ux / h) * bend;
+                    double nx = ux + lx, ny = uy, nz = uz + lz;
+                    double nl = Math.sqrt(nx * nx + ny * ny + nz * nz);
+                    ux = nx / nl;
+                    uy = ny / nl;
+                    uz = nz / nl;
+                }
+            }
+            dashX = ux;
+            dashY = uy;
+            dashZ = uz;
             player.m_20334_(dashX * dashSpeed * ramp, dashY * dashSpeed * ramp, dashZ * dashSpeed * ramp);
+            if (dashTicksLeft == 0) {
+                dashCurve = 0.0F;
+                NinjaNet.sendAction(NinjaNet.DASH, -1.0F);
+            }
         } else {
             if (chakraStraight && karmaDash) {
                 // Karma Stage 3 floating: the dash goes exactly where you look, up and down too.
@@ -2407,19 +2501,27 @@ public final class NinjaToolsClient {
                 dashY = look.f_82480_;
                 dashZ = look.f_82481_;
             } else if (chakraStraight) {
-                // Steer with your camera.
+                // Steer smoothly with your camera (with subtle side bank if W+A/D).
                 Vec3 look = player.m_20154_();
                 Vec3 flat = new Vec3(look.f_82479_, 0.0D, look.f_82481_);
                 if (flat.m_165925_() > 1.0E-4D) {
                     flat = flat.m_82541_();
-                    dashX = flat.f_82479_;
-                    dashZ = flat.f_82481_;
+                    double bx = flat.f_82479_ + flat.f_82481_ * dashCurve * 0.28D;
+                    double bz = flat.f_82481_ - flat.f_82479_ * dashCurve * 0.28D;
+                    double bl = Math.hypot(bx, bz);
+                    dashX = bx / bl;
+                    dashZ = bz / bl;
                 }
             }
-            // The last tick carries your speed out of it (a chakra dash keeps more).
-            double ease = dashTicksLeft == 0 ? (chakraStraight ? 0.6D : 0.35D) : ramp;
+            // The last tick carries clean speed out of it and immediately drops the server dash pose.
+            double ease = dashTicksLeft == 0 ? 0.55D : ramp;
             double y = player.m_20096_() ? player.m_20184_().f_82480_ : Math.max(player.m_20184_().f_82480_, 0.0D);
             player.m_20334_(dashX * dashSpeed * ease, y, dashZ * dashSpeed * ease);
+            if (dashTicksLeft == 0) {
+                chakraStraight = false;
+                dashCurve = 0.0F;
+                NinjaNet.sendAction(NinjaNet.DASH, -1.0F);
+            }
         }
         if (player.f_19862_) {
             // Hop over a bump instead of dying on it (twice per dash); a real wall still stops you.
@@ -2435,41 +2537,59 @@ public final class NinjaToolsClient {
 
     private static void dash(Minecraft mc, LocalPlayer player) {
         if (LeafKickClient.busy(player)) return;
-        if (dashCooldown > 0 || struggleTicks > 0 || afterStruggleTicks > 0 || stunTicks > 0 || !NinjaCombat.enabled.get() || player.m_20159_() || player.m_5833_()
+        if (struggleTicks > 0 || afterStruggleTicks > 0 || stunTicks > 0 || !NinjaCombat.enabled.get() || player.m_20159_() || player.m_5833_()
                 || player.m_150110_().f_35935_ || player.m_21255_()) {
             return;
         }
-        boolean ground = player.m_20096_();
-        boolean floating = false;   // Karma Stage 3 float removed
-        if (!ground && airDashUsed && !floating) {
-            return;
-        }
-        // Same math as vanilla walking input: forward/strafe turned by the player's yaw.
+        // Same math as vanilla walking input: W / W+A / W+D / neutral = Chakra Dash; pure A / D / S = Ninja Step.
         double forward = (mc.f_91066_.f_92085_.m_90857_() ? 1 : 0) - (mc.f_91066_.f_92087_.m_90857_() ? 1 : 0);
         double strafe = (mc.f_91066_.f_92086_.m_90857_() ? 1 : 0) - (mc.f_91066_.f_92088_.m_90857_() ? 1 : 0);
         if (forward == 0 && strafe == 0) {
             forward = 1;
         }
-        if (!Taijutsu.on(player, forward > 0 && strafe == 0 ? Taijutsu.DASH : Taijutsu.STEP)) {
+        boolean chakra = forward > 0;
+        if (!Taijutsu.on(player, chakra ? Taijutsu.DASH : Taijutsu.STEP)) {
             return;
         }
-        if (!ground) {
-            airDashUsed = true;
+        boolean ground = player.m_20096_();
+        boolean floating = false;   // Karma Stage 3 float removed
+        if (chakra) {
+            if (dashCooldown > 0 || (!ground && airDashUsed && !floating)) {
+                return;
+            }
+        } else {
+            if (stepCooldown > 0 || (!ground && airStepUsed && !floating)) {
+                return;
+            }
         }
-        dashCooldown = DASH_COOLDOWN;
-        NinjaNet.sendAction(NinjaNet.DASH, forward > 0 && strafe == 0 ? 1.0F : 0.0F);
-        if (forward > 0 && strafe == 0 && NinjaCombat.barehanded(player)) {
-            // Your own chakra dash trail starts here and now (the server's packet starts it for everyone else).
-            AirSliceClient.trail(player.m_19879_(), 22);
+        // Feint/cancel out of a Heavy charge straight into a Chakra Dash or Ninja Step.
+        if (chargeTicks > 0) {
+            chargeTicks = 0;
         }
         // Your real speed (Gates, Speed effects, cloak) vs. normal walking speed 0.1.
         double fast = Math.max(1.0D, player.m_21133_(Attributes.f_22279_) / 0.1D * 0.6D);
         dashTarget = null;
         jutsuRush = false;
         chakraStraight = false;
+        stepMode = !chakra;
+        dashCurve = 0.0F;
+        dashStartDist = 0.0D;
+        stepStrafe = 0.0D;
         dashElapsed = 0;
         dashHops = 0;
-        if (forward > 0 && strafe == 0) {
+        if (chakra) {
+            if (!ground) {
+                airDashUsed = true;
+            }
+            dashCooldown = DASH_COOLDOWN;
+            stepCooldown = Math.max(stepCooldown, 4);
+            boolean dashCancel = clientTicks - lastAttackClick <= 12 || (comboHits > 0 && comboAge <= 12);
+            NinjaNet.sendAction(NinjaNet.DASH, dashCancel ? 2.0F : 1.0F);
+            if (NinjaCombat.barehanded(player)) {
+                // Your own chakra dash trail starts here and now (the server's packet starts it for everyone else).
+                AirSliceClient.trail(player.m_19879_(), 22);
+            }
+            dashCurve = (float) strafe;
             dashSpeed = Math.min(MAX_DASH_SPEED, CHAKRA_DASH_SPEED * fast);
             if (Kits.lightningMode(player)) {
                 // Flash Step: Lightning Chakra Mode's dash is much faster.
@@ -2478,8 +2598,9 @@ public final class NinjaToolsClient {
             dashTarget = aimedTarget(player, DASH_HOMING_RANGE, 0.7D);
             if (dashTarget != null) {
                 dashTicksLeft = CHAKRA_DASH_TICKS;
+                dashStartDist = player.m_20270_(dashTarget);
                 // Chasing someone flying through the air (an Air Throw, a launch): a faster dash, so you catch them.
-                if (!dashTarget.m_20096_() && player.m_20270_(dashTarget) > 5.0F) {
+                if (!dashTarget.m_20096_() && dashStartDist > 5.0D) {
                     dashSpeed = Math.min(MAX_DASH_SPEED, Math.max(dashSpeed, CHASE_DASH_SPEED));
                 }
             } else {
@@ -2493,19 +2614,55 @@ public final class NinjaToolsClient {
                 chakraStraight = true;
                 karmaDash = floating;
             }
-            player.m_5496_(SoundEvents.f_12317_, 0.8F, 1.2F);
+            player.m_5496_(SoundEvents.f_12317_, 0.8F, dashCancel ? 1.45F : 1.2F);
         } else {
-            // Ninja step: the direction you hold, turned by your yaw.
-            double yaw = Math.toRadians(player.m_146908_());
-            double sin = Math.sin(yaw);
-            double cos = Math.cos(yaw);
-            double len = Math.sqrt(forward * forward + strafe * strafe);
-            dashX = (strafe * cos - forward * sin) / len;
+            if (!ground) {
+                airStepUsed = true;
+            }
+            stepCooldown = STEP_COOLDOWN;
+            NinjaNet.sendAction(NinjaNet.DASH, 0.0F);
+            stepStrafe = strafe;
+            LivingEntity locked = LockOnClient.target(mc);
+            if (locked != null) {
+                double tx = locked.m_20185_() - player.m_20185_();
+                double tz = locked.m_20189_() - player.m_20189_();
+                double hdist = Math.hypot(tx, tz);
+                stepOrbitDist = Math.max(2.6D, Math.min(10.0D, hdist));
+                if (hdist > 0.25D) {
+                    double ux = tx / hdist, uz = tz / hdist;
+                    if (strafe != 0.0D) {
+                        double sign = Math.signum(strafe);
+                        double dx = uz * sign + ux * (forward * 0.45D);
+                        double dz = -ux * sign + uz * (forward * 0.45D);
+                        double dl = Math.hypot(dx, dz);
+                        dashX = dx / dl;
+                        dashZ = dz / dl;
+                    } else {
+                        // Pure backstep while locked on: straight back from the opponent.
+                        dashX = -ux;
+                        dashZ = -uz;
+                    }
+                } else {
+                    double yaw = Math.toRadians(player.m_146908_());
+                    dashX = Math.sin(yaw);
+                    dashZ = -Math.cos(yaw);
+                }
+            } else {
+                // Unlocked Ninja Step: direction you hold, turned by your yaw.
+                double yaw = Math.toRadians(player.m_146908_());
+                double sin = Math.sin(yaw);
+                double cos = Math.cos(yaw);
+                double len = Math.sqrt(forward * forward + strafe * strafe);
+                dashX = (strafe * cos - forward * sin) / len;
+                dashZ = (forward * cos + strafe * sin) / len;
+            }
             dashY = 0.0D;
-            dashZ = (forward * cos + strafe * sin) / len;
             dashSpeed = Math.min(MAX_DASH_SPEED, STEP_SPEED * fast);
+            if (Kits.lightningMode(player)) {
+                dashSpeed = Math.min(MAX_DASH_SPEED, dashSpeed * 1.25D);
+            }
             dashTicksLeft = STEP_TICKS;
-            player.m_5496_(SoundEvents.f_12317_, 0.6F, 1.7F);
+            player.m_5496_(SoundEvents.f_12317_, 0.65F, 1.75F);
         }
         tickDash(player);
     }

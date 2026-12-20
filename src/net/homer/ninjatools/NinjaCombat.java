@@ -1940,19 +1940,40 @@ final class NinjaCombat {
             LostArm.refuse(player, "no Barrage with one arm");
             return;
         }
-        if (kind == NinjaNet.DASH && !Taijutsu.on(player, value > 0.5F ? Taijutsu.DASH : Taijutsu.STEP)) {
-            return;
-        }
         if (kind == NinjaNet.DASH) {
+            if (value < -0.5F) {
+                s.dashUntil = -1L;
+                s.chakraDash = false;
+                s.chaseDash = false;
+                stopDashPose(player, s);
+                return;
+            }
+            if (!Taijutsu.on(player, value > 0.5F ? Taijutsu.DASH : Taijutsu.STEP)) {
+                return;
+            }
             s.flashStep = Kits.lightningMode(player);
+            if (value <= 0.5F) {
+                // Ninja Step: pure evasive step/orbit with clean dodge frames, no bump-strike.
+                s.dodgeUntil = now + 6L + (s.flashStep ? FLASH_STEP_DODGE : 0L);
+                s.dashUntil = -1L;
+                s.chakraDash = false;
+                s.chaseDash = false;
+                stopDashPose(player, s);
+                ((ServerLevel) player.m_9236_()).m_8767_(ParticleTypes.f_123759_, player.m_20185_(), player.m_20186_() + 0.5D,
+                        player.m_20189_(), 6, 0.25D, 0.3D, 0.25D, 0.02D);
+                return;
+            }
+            // Storm-style Chakra Dash (2.0F = mid-combo Dash Cancel: spends small chakra to reset string cleanly).
+            if (value >= 1.5F && Chakra.pathway(player).consume(15.0D)) {
+                s.combo = 0;
+                ((ServerLevel) player.m_9236_()).m_8767_(ParticleTypes.f_123796_, player.m_20185_(), player.m_20186_() + 0.9D,
+                        player.m_20189_(), 6, 0.25D, 0.35D, 0.25D, 0.04D);
+            }
             s.dodgeUntil = now + DODGE_TICKS + (s.flashStep ? FLASH_STEP_DODGE : 0L);
-            // The client flies the dash (a Storm-style chakra dash or a ninja step); we hit whoever it runs into.
             s.dashUntil = now + CHAKRA_DASH_HIT_TICKS;
-            s.chakraDash = value > 0.5F;
+            s.chakraDash = true;
             s.dashHits.clear();
-            if (s.chakraDash && enabled.get()) {
-                // The look (the user: chakra dash "looks bad"): leaning dash pose, a burst of chakra where you
-                // push off, a thin blue trail behind you for everyone who can see you.
+            if (enabled.get()) {
                 holdPose(player, "ninjatools:chakra_dash");
                 s.dashPose = true;
                 s.dashStart = now;
@@ -1961,7 +1982,7 @@ final class NinjaCombat {
                 NinjaNet.dashTrail(player, (int) CHAKRA_DASH_HIT_TICKS);
             }
             // A chakra dash after someone you just air-threw: an Air Chase attempt (caught in tickChaseDash).
-            s.chaseDash = s.chakraDash && s.thrown != null && now <= s.thrownUntil && Taijutsu.on(player, Taijutsu.AIR_CHASE);
+            s.chaseDash = s.thrown != null && now <= s.thrownUntil && Taijutsu.on(player, Taijutsu.AIR_CHASE);
         } else if (kind == NinjaNet.HEAVY && (now < s.heavyReadyAt || kickClashOf(player) != null)) {
             // Not ready: no heavy, and the sword comes down from its charge pose.
             stopSwordCharge(player);
@@ -6992,14 +7013,16 @@ final class NinjaCombat {
         Vec3 dir = flatDir(player, target);
         s.lastBigHit = now(player);
         if (s.chakraDash) {
-            s.dashPose = false;
+            s.dashUntil = -1L;
+            s.chakraDash = false;
+            stopDashPose(player, s);
             Vec3 chest = target.m_20182_().m_82520_(0.0D, target.m_20206_() * 0.6D, 0.0D);
             NinjaNet.airSlice((ServerLevel) player.m_9236_(), AirSliceClient.HIT, chest, new Vec3(2.2D, 1.0D, 0.0D), 6);
         }
         animate(player, "side_kick", 1.0F);
         // Caught in the air (after a launch): hold you both up there to keep comboing, like a blink strike,
         // instead of kicking them away from you.
-        boolean air = s.chakraDash && !target.m_20096_();
+        boolean air = !target.m_20096_();
         float damage = Math.max(3.0F, (float) moveAttack(player));
         target.m_6469_(player.m_269291_().m_269075_(player), damage);
         HitSounds.combo(target, 2);
@@ -7013,7 +7036,9 @@ final class NinjaCombat {
             target.m_7292_(new MobEffectInstance(MobEffects.f_19591_, 30, 0));
             player.m_7292_(new MobEffectInstance(MobEffects.f_19591_, 30, 0));
         } else {
-            freeze(target, 2, new Vec3(dir.f_82479_ * 0.8D, 0.3D, dir.f_82481_ * 0.8D));
+            // Ground Chakra Dash = combo starter: stagger them right in front of you instead of kicking them away.
+            Hitstun.stun(target, 10);
+            freeze(target, 3, new Vec3(dir.f_82479_ * 0.22D, 0.14D, dir.f_82481_ * 0.22D));
         }
         effects(target, ParticleTypes.f_123766_, 2, SoundEvents.f_12316_, 1.0F, 1.1F);
         shakeBoth(player, target, 0.6F);
@@ -7604,6 +7629,20 @@ final class NinjaCombat {
         }
     }
 
+    private static void stopDashPose(ServerPlayer player, State s) {
+        if (!s.dashPose) {
+            return;
+        }
+        s.dashPose = false;
+        try {
+            if (CustomAnimations.isPlaying(player, "ninjatools:chakra_dash")) {
+                CustomAnimations.stopAnimation(player);
+            }
+        } catch (RuntimeException ignored) {
+            // ShinobiCraft's animation code changed.
+        }
+    }
+
     /** Area hit around the target (slam): damages and pushes away everyone else nearby. */
     private static void shockwave(ServerPlayer player, LivingEntity center, double radius, float damage) {
         ring(center, ParticleTypes.f_123796_, 0.6D);
@@ -7697,14 +7736,7 @@ final class NinjaCombat {
         }
         if (s.dashPose && (now(player) > s.dashUntil || now(player) - s.dashStart > 3L && s.speed < 0.25D)) {
             // Stopped (arrived, hit a wall) or the window ran out: out of the dash pose.
-            s.dashPose = false;
-            try {
-                if (CustomAnimations.isPlaying(player, "ninjatools:chakra_dash")) {
-                    CustomAnimations.stopAnimation(player);
-                }
-            } catch (RuntimeException ignored) {
-                // ShinobiCraft's animation code changed.
-            }
+            stopDashPose(player, s);
         }
         if (now(player) <= s.dashUntil && s.flashStep && enabled.get()) {
             ((ServerLevel) player.m_9236_()).m_8767_(ParticleTypes.f_175830_, player.m_20185_(), player.m_20186_() + 1.0D, player.m_20189_(),
@@ -7713,11 +7745,9 @@ final class NinjaCombat {
         if (s.chaseDash) {
             tickChaseDash(player, s);
         }
-        if (now(player) <= s.dashUntil && enabled.get()) {
-            // A chakra dash reaches a bit further: you arrive in hit range and the dash itself lands (the user: just
-            // stopping in front of them was boring, 1.8 blocks off it almost never touched them).
-            double reach = s.chakraDash ? 1.5D : 0.7D;
-            for (LivingEntity target : player.m_9236_().m_45976_(LivingEntity.class, player.m_20191_().m_82400_(reach))) {
+        if (now(player) <= s.dashUntil && s.chakraDash && enabled.get()) {
+            // A chakra dash reaches a bit further: you arrive in hit range and the dash itself lands.
+            for (LivingEntity target : player.m_9236_().m_45976_(LivingEntity.class, player.m_20191_().m_82400_(1.5D))) {
                 dashStrike(player, s, target);
             }
         }

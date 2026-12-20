@@ -194,3 +194,15 @@ User: "remake the rasenshuriken with your new abilities". Same two user referenc
 - Preview: `tools/preview/lock_on_preview.py` -> `~/Pictures/ninjatools-previews/lock_on.png`.
 - Files touched: `LockOnClient.java` (new), `NinjaToolsClient.java`, `ModesWheel.java`, `DimensionWheel.java`, `res/assets/ninjatools/lang/en_us.json`, `res/META-INF/mods.toml`, `res/META-INF/MANIFEST.MF`, `tools/preview/lock_on_preview.py`, `HANDOFF.md`. Backups in `old/*.java.4.313.0`.
 - **Not yet tested in game.** Verify via `latest.log`: `[ninjatools/lockon]` lock/unlock lines.
+
+## 4.316.0 (2026-12-20, Gemini 4 Neon) — Storm-style Chakra Dash & Ninja Step rework
+- **Chakra Dash (`W` / `W+A` / `W+D` / neutral + Dash):**
+  - `W+A` and `W+D` now trigger a **curved Chakra Dash** arcing around the side into the target instead of misfiring a Ninja Step.
+  - Ground `dashStrike` now acts as a true combo starter (`Hitstun.stun(10)` + tiny `0.22` stagger right in front of you) instead of kicking enemies out of M1 range, and immediately clears `dashPose`/`dashUntil`.
+  - Early manual cancel on Jump, Sneak (guard), or Attack immediately stops the dash and sends `NinjaNet.DASH` `-1.0F` so the server drops `ninjatools:chakra_dash` pose right away.
+  - Pressing Dash during a Heavy charge cancels/feints the charge; pressing forward Dash within 12 ticks of an M1 hit triggers a **Dash Cancel** (`value = 2.0F`, spends 15 chakra to reset combo string).
+- **Ninja Step (`A` / `D` / `S` + Dash):**
+  - Separate shorter cooldown (`7t` vs `14t` for Chakra Dash) plus separate air step so you can sidestep → immediately Chakra Dash punish.
+  - Snappier 6-tick tapered burst (`1.35` speed with crisp ground hop `vy = 0.22`, zero ice-slide), **true 3D circular orbit** around your locked target when stepping sideways, clean 6-tick dodge frames, and no random bump-strike (`s.dashUntil = -1L`).
+- Files touched: `NinjaToolsClient.java`, `NinjaCombat.java`, `res/META-INF/mods.toml`, `res/META-INF/MANIFEST.MF`, `HANDOFF.md`. Backups in `old/{NinjaToolsClient,NinjaCombat}.java.4.315.0`. (Server + client both updated if multiplayer.)
+- **Not yet tested in game.**
