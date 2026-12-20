@@ -102,7 +102,7 @@ public final class NinjaToolsClient {
     /** The attack key was let go since the last whoosh (HitSounds.swing). */
     private static boolean swingArmed = true;
     private static final int DASH_COOLDOWN = 14;
-    private static final int STEP_COOLDOWN = 7;
+    private static final int STEP_COOLDOWN = 5;
     private static int dashCooldown;
     private static int stepCooldown;
     /** One air chakra dash and one air ninja step until you land again. */
@@ -490,6 +490,8 @@ public final class NinjaToolsClient {
     private static final int STRAIGHT_DASH_TICKS = 10;
     private static boolean chakraStraight;
     private static boolean stepMode;
+    private static boolean sidewalking;
+    private static int sidewalkTicks;
     private static float dashCurve;
     private static double dashStartDist;
     private static double stepStrafe;
@@ -498,10 +500,12 @@ public final class NinjaToolsClient {
     private static int dashHops;
     /** Arrived next to them: next tick you stop (or move with them, in the air) instead of flying on past. */
     private static LivingEntity dashBrake;
-    private static final int STEP_TICKS = 6;
+    private static final int STEP_TICKS = 4;
+    private static final int SIDEWALK_MAX_TICKS = 18;
     private static final double CHAKRA_DASH_SPEED = 1.65D;
     private static final double CHASE_DASH_SPEED = 3.4D;
-    private static final double STEP_SPEED = 1.35D;
+    private static final double STEP_SPEED = 0.82D;
+    private static final double SIDEWALK_SPEED = 0.44D;
     private static final double MAX_DASH_SPEED = 5.5D;
     /** Flash Step (Lightning Chakra Mode): dash speed multiplier, and how far past the normal top speed it may go. */
     private static final double FLASH_STEP_SPEED = 1.55D;
@@ -840,6 +844,8 @@ public final class NinjaToolsClient {
             lastJumpPress = clientTicks;
             if (player != null && dashTicksLeft > 0 && !stepMode && !jutsuRush && dashElapsed >= 2) {
                 cancelDash(player, true);
+            } else if (player != null && (stepMode || sidewalking)) {
+                stopStep(player, false);
             }
         }
         jumpWasDown = jumpDown;
@@ -852,11 +858,17 @@ public final class NinjaToolsClient {
             doubleJumpArmed = false;
             hurricaneUsed = false;
         }
-        if (player != null && dashTicksLeft > 0 && !stepMode && !jutsuRush && dashElapsed >= 2 && player.m_6144_()) {
-            cancelDash(player, false);
+        if (player != null && player.m_6144_()) {
+            if (dashTicksLeft > 0 && !stepMode && !jutsuRush && dashElapsed >= 2) {
+                cancelDash(player, false);
+            } else if (stepMode || sidewalking) {
+                // Tekken SS-Block / Backdash-cancel-block: instant grounded stop straight into Guard.
+                stopStep(player, true);
+            }
         }
         if (player != null) {
             tickDash(player);
+            tickSidewalk(mc, player);
             tickEntry(player);
             doubleJump(mc, player);
             tickChase(player);
@@ -1024,6 +1036,9 @@ public final class NinjaToolsClient {
         lastAttackClick = clientTicks;
         if (dashTicksLeft > 0 && !stepMode && !jutsuRush && dashElapsed >= 1) {
             cancelDash(player, false);
+        } else if (stepMode || sidewalking) {
+            // Tekken SS-Attack / SS-Punish: cancel step/sidewalk cleanly right into your strike.
+            stopStep(player, true);
         }
         if (clientTicks <= crouchDashUntil) {
             if (clientTicks - crouchDashStart <= 1) {
@@ -2051,7 +2066,23 @@ public final class NinjaToolsClient {
         jutsuRush = false;
         chakraStraight = false;
         stepMode = false;
+        sidewalking = false;
+        sidewalkTicks = 0;
         dashCurve = 0.0F;
+    }
+
+    /** Instant Tekken cancel out of a Sidestep or Sidewalk (into Guard, Attack, or Jump). */
+    private static void stopStep(LocalPlayer player, boolean brake) {
+        if (stepMode) {
+            dashTicksLeft = 0;
+            stepMode = false;
+        }
+        sidewalking = false;
+        sidewalkTicks = 0;
+        if (brake) {
+            Vec3 v = player.m_20184_();
+            player.m_20334_(v.f_82479_ * 0.15D, v.f_82480_, v.f_82481_ * 0.15D);
+        }
     }
 
     /** Clean early cancel out of a Chakra Dash (jump, guard, attack, or step-cancel); drops server dash pose at once. */
@@ -2434,20 +2465,19 @@ public final class NinjaToolsClient {
         dashTicksLeft--;
         dashElapsed++;
         if (stepMode) {
-            // Snappy Storm-style Ninja Step: explosive burst tapering cleanly to a firm stop (zero ice-slide).
-            // When locked onto a target and stepping sideways, orbit around them at fighting distance.
-            LivingEntity locked = stepStrafe != 0.0D ? LockOnClient.target(Minecraft.m_91087_()) : null;
+            // Tekken-style grounded Sidestep / Backdash: tight, crisp 4-tick flank pivot (no hop, zero ice-slide).
+            Minecraft mc = Minecraft.m_91087_();
+            LivingEntity locked = stepStrafe != 0.0D ? LockOnClient.target(mc) : null;
             if (locked != null) {
                 double tx = locked.m_20185_() - player.m_20185_();
                 double tz = locked.m_20189_() - player.m_20189_();
                 double hdist = Math.hypot(tx, tz);
                 if (hdist > 0.35D) {
                     double ux = tx / hdist, uz = tz / hdist;
-                    // Unit left perpendicular to player->target, signed by strafe (+1 left, -1 right).
                     double sign = Math.signum(stepStrafe);
                     double ox = uz * sign, oz = -ux * sign;
-                    // Gentle radial hold so the orbit stays circular instead of drifting outward.
-                    double radial = Math.max(-0.25D, Math.min(0.45D, (hdist - stepOrbitDist) * 0.32D));
+                    // Hold tight fighting distance around the opponent's flank.
+                    double radial = Math.max(-0.25D, Math.min(0.45D, (hdist - stepOrbitDist) * 0.38D));
                     double dx = ox + ux * radial;
                     double dz = oz + uz * radial;
                     double dl = Math.hypot(dx, dz);
@@ -2457,13 +2487,19 @@ public final class NinjaToolsClient {
                     }
                 }
             }
-            double[] curve = {1.25D, 1.12D, 0.96D, 0.78D, 0.58D, 0.30D};
+            double[] curve = {1.22D, 1.02D, 0.72D, 0.35D};
             double mult = curve[Math.min(curve.length - 1, Math.max(0, dashElapsed - 1))];
-            double vy = dashElapsed == 1 && player.m_20096_() ? 0.22D
-                    : (player.m_20096_() ? player.m_20184_().f_82480_ : Math.max(player.m_20184_().f_82480_, -0.06D));
+            double vy = player.m_20096_() ? player.m_20184_().f_82480_ : Math.max(player.m_20184_().f_82480_, -0.04D);
             player.m_20334_(dashX * dashSpeed * mult, vy, dashZ * dashSpeed * mult);
             if (dashTicksLeft == 0) {
                 stepMode = false;
+                // Holding Dash + same strafe key on ground while Locked On transitions seamlessly into Tekken Sidewalk.
+                double curStrafe = (mc.f_91066_.f_92086_.m_90857_() ? 1 : 0) - (mc.f_91066_.f_92088_.m_90857_() ? 1 : 0);
+                if (DASH.m_90857_() && stepStrafe != 0.0D && curStrafe * stepStrafe > 0.0D && player.m_20096_()
+                        && !player.m_6144_() && LockOnClient.target(mc) != null) {
+                    sidewalking = true;
+                    sidewalkTicks = 0;
+                }
             }
             return;
         }
@@ -2560,6 +2596,40 @@ public final class NinjaToolsClient {
         }
     }
 
+    /** Tekken Sidewalk: continue circling smoothly around your locked opponent while holding Dash + A/D. */
+    private static void tickSidewalk(Minecraft mc, LocalPlayer player) {
+        if (!sidewalking) {
+            return;
+        }
+        double curStrafe = (mc.f_91066_.f_92086_.m_90857_() ? 1 : 0) - (mc.f_91066_.f_92088_.m_90857_() ? 1 : 0);
+        LivingEntity locked = LockOnClient.target(mc);
+        if (!DASH.m_90857_() || curStrafe * stepStrafe <= 0.0D || !player.m_20096_() || player.m_6144_()
+                || stunTicks > 0 || locked == null || sidewalkTicks >= SIDEWALK_MAX_TICKS || mc.f_91080_ != null) {
+            stopStep(player, true);
+            return;
+        }
+        sidewalkTicks++;
+        double tx = locked.m_20185_() - player.m_20185_();
+        double tz = locked.m_20189_() - player.m_20189_();
+        double hdist = Math.hypot(tx, tz);
+        if (hdist < 0.35D) {
+            stopStep(player, true);
+            return;
+        }
+        double ux = tx / hdist, uz = tz / hdist;
+        double sign = Math.signum(stepStrafe);
+        double ox = uz * sign, oz = -ux * sign;
+        double radial = Math.max(-0.25D, Math.min(0.45D, (hdist - stepOrbitDist) * 0.38D));
+        double dx = ox + ux * radial;
+        double dz = oz + uz * radial;
+        double dl = Math.hypot(dx, dz);
+        if (dl > 1.0E-4D) {
+            double fast = Math.max(1.0D, player.m_21133_(Attributes.f_22279_) / 0.1D * 0.55D);
+            double spd = Math.min(1.1D, SIDEWALK_SPEED * fast);
+            player.m_20334_((dx / dl) * spd, player.m_20184_().f_82480_, (dz / dl) * spd);
+        }
+    }
+
     private static void dash(Minecraft mc, LocalPlayer player) {
         if (LeafKickClient.busy(player)) return;
         if (struggleTicks > 0 || afterStruggleTicks > 0 || stunTicks > 0 || !NinjaCombat.enabled.get() || player.m_20159_() || player.m_5833_()
@@ -2597,6 +2667,8 @@ public final class NinjaToolsClient {
         jutsuRush = false;
         chakraStraight = false;
         stepMode = !chakra;
+        sidewalking = false;
+        sidewalkTicks = 0;
         dashCurve = 0.0F;
         dashStartDist = 0.0D;
         stepStrafe = 0.0D;
@@ -2652,7 +2724,7 @@ public final class NinjaToolsClient {
                 double tx = locked.m_20185_() - player.m_20185_();
                 double tz = locked.m_20189_() - player.m_20189_();
                 double hdist = Math.hypot(tx, tz);
-                stepOrbitDist = Math.max(2.6D, Math.min(10.0D, hdist));
+                stepOrbitDist = Math.max(2.1D, Math.min(8.0D, hdist));
                 if (hdist > 0.25D) {
                     double ux = tx / hdist, uz = tz / hdist;
                     if (strafe != 0.0D) {

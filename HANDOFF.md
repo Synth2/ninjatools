@@ -217,3 +217,12 @@ User: "remake the rasenshuriken with your new abilities". Same two user referenc
   - `right_jab` → `ninjatools:palm_strike_left` → `right_hook` → `side_kick` (air: `ninjatools:rising_kick`) → Hit 5 Finisher: Neutral (`spinning_back_kick` launch), Sprint/Sneak (`ult_uppercut`), Air (`axe_kick` Slam), or **Back (`S`)** (`ninjatools:slide_kick` **Low Sweep**: 16t hitstun + Slowness IV right at your feet for jutsu/grab/heavy follow-ups, signaled via existing `NinjaNet.WHIFF` `1.0F`). Kenjutsu stays 4-hit.
 - Files touched: `NinjaCombat.java`, `NinjaToolsClient.java`, `res/META-INF/mods.toml`, `res/META-INF/MANIFEST.MF`, `HANDOFF.md`. Backups in `old/{NinjaCombat,NinjaToolsClient}.java.4.316.0`. (Server + client both updated if multiplayer.)
 - **Not yet tested in game.**
+
+## 4.318.0 (2026-12-20, Gemini 4 Neon) — Tekken-style grounded Sidestep, Sidewalk & Sidestep Punish
+- User tested `4.317.0` and confirmed M1s feel better; requested Tekken-style sidestepping.
+- **Grounded tight Sidestep (`A`/`D` + Dash) & Backdash (`S` + Dash):** removed the hop (`vy = 0.22`), tightened to a crisp 4-tick grounded pivot-step (`STEP_SPEED = 0.82`, `STEP_COOLDOWN = 5`, curve `{1.22, 1.02, 0.72, 0.35}`) orbiting tightly around your locked target's flank (`min 2.1` blocks) with low foot-dust instead of chest smoke.
+- **Tekken Sidewalk:** keeping `Dash` + `A`/`D` held after the initial sidestep smoothly continues circling around your locked opponent's flank (`SIDEWALK_SPEED = 0.44`, up to 18t).
+- **Instant Tekken cancels:** pressing **Sneak (Guard)**, **Attack**, or **Jump** at any point during a Sidestep or Sidewalk brakes cleanly and cancels straight into Guard/Attack/Jump (`stopStep`).
+- **Sidestep Punish (`NinjaCombat.java`):** evading an attack during a Sidestep arms `stepPunishUntil` (20t); your next melee hit lands a **SIDESTEP PUNISH!** (`1.25x` damage + `Hitstun.stun(12)` if unblocked).
+- Files touched: `NinjaToolsClient.java`, `NinjaCombat.java`, `res/META-INF/mods.toml`, `res/META-INF/MANIFEST.MF`, `HANDOFF.md`. Backups in `old/{NinjaToolsClient,NinjaCombat}.java.4.317.0`. (Server + client both updated if multiplayer.)
+- **Not yet tested in game.**

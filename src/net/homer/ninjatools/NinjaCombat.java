@@ -410,6 +410,7 @@ final class NinjaCombat {
     private static final long HEAVY_CHARGE_MAX = 80L;
     private static final float COUNTER_HIT_DAMAGE = 1.3F;
     private static final float PUNISH_DAMAGE = 1.4F;
+    private static final float STEP_PUNISH_DAMAGE = 1.25F;
     private static final long WHIFF_WINDOW = 20L;
     /** Super meter: gained per point of damage dealt and taken, capped per hit so big hits don't fill it at once; EX costs half; EX damage. */
     private static final float METER_DEAL = 0.4F;
@@ -631,6 +632,7 @@ final class NinjaCombat {
         /** The current dash is a Flash Step (Lightning Chakra Mode): a lightning trail behind it. */
         boolean flashStep;
         long dodgeUntil = -1L;
+        long stepPunishUntil = -1L;
         long dummyClashRoll = -1L;
         long dashUntil = -1L;
         long backHeldTick = -1000L;
@@ -1196,7 +1198,19 @@ final class NinjaCombat {
             }
             // Crumple Blow follow-up: its own bonus instead of Counter/Punish (they don't stack).
             if (!(source.m_7640_() == attacker && crumpleHit(attacker, target, event))) {
-                counterOrPunish(attacker, target, event);
+                State as = state(attacker);
+                if (source.m_7640_() == attacker && now(attacker) <= as.stepPunishUntil) {
+                    as.stepPunishUntil = -1L;
+                    event.setAmount(event.getAmount() * STEP_PUNISH_DAMAGE);
+                    if (!blocks(target, source)) {
+                        Hitstun.stun(target, 12);
+                    }
+                    sound(target, SoundEvents.f_12316_, 0.85F, 1.35F);
+                    shakeBoth(attacker, target, 0.5F);
+                    attacker.m_5661_(Component.m_237113_("SIDESTEP PUNISH!").m_130940_(ChatFormatting.AQUA), true);
+                } else {
+                    counterOrPunish(attacker, target, event);
+                }
             }
             if (Kits.highChakra(attacker)) {
                 event.setAmount(event.getAmount() * Kits.CHAKRA_BODY_DAMAGE);
@@ -1979,14 +1993,14 @@ final class NinjaCombat {
             }
             s.flashStep = Kits.lightningMode(player);
             if (value <= 0.5F) {
-                // Ninja Step: pure evasive step/orbit with clean dodge frames, no bump-strike.
-                s.dodgeUntil = now + 6L + (s.flashStep ? FLASH_STEP_DODGE : 0L);
+                // Tekken-style grounded Sidestep / Backstep: crisp dodge window, low foot-dust, no bump-strike.
+                s.dodgeUntil = now + 5L + (s.flashStep ? FLASH_STEP_DODGE : 0L);
                 s.dashUntil = -1L;
                 s.chakraDash = false;
                 s.chaseDash = false;
                 stopDashPose(player, s);
-                ((ServerLevel) player.m_9236_()).m_8767_(ParticleTypes.f_123759_, player.m_20185_(), player.m_20186_() + 0.5D,
-                        player.m_20189_(), 6, 0.25D, 0.3D, 0.25D, 0.02D);
+                ((ServerLevel) player.m_9236_()).m_8767_(ParticleTypes.f_123759_, player.m_20185_(), player.m_20186_() + 0.15D,
+                        player.m_20189_(), 4, 0.18D, 0.08D, 0.18D, 0.02D);
                 return;
             }
             // Storm-style Chakra Dash (2.0F = mid-combo Dash Cancel: spends small chakra to reset string cleanly).
@@ -7390,13 +7404,18 @@ final class NinjaCombat {
         if (event.getEntity() instanceof ServerPlayer dodger && event.getSource().m_7639_() != null
                 && now(dodger) <= state(dodger).dodgeUntil && enabled.get()) {
             event.setCanceled(true);
+            State ds = state(dodger);
+            boolean stepEvade = !ds.chakraDash;
+            if (stepEvade) {
+                ds.stepPunishUntil = now(dodger) + 20L;
+            }
             ((ServerLevel) dodger.m_9236_()).m_8767_(ParticleTypes.f_123759_, dodger.m_20185_(), dodger.m_20186_() + 1.0D,
-                    dodger.m_20189_(), 10, 0.3D, 0.6D, 0.3D, 0.02D);
+                    dodger.m_20189_(), 8, 0.25D, 0.5D, 0.25D, 0.02D);
             sound(dodger, SoundEvents.f_12317_, 0.8F, 1.9F);
-            Component msg = Component.m_237113_("AFTERIMAGE!").m_130940_(ChatFormatting.AQUA);
+            Component msg = Component.m_237113_(stepEvade ? "SIDESTEP! Punish ready" : "AFTERIMAGE!").m_130940_(ChatFormatting.AQUA);
             dodger.m_5661_(msg, true);
             if (event.getSource().m_7639_() instanceof ServerPlayer attacker) {
-                attacker.m_5661_(msg, true);
+                attacker.m_5661_(Component.m_237113_(stepEvade ? "SIDESTEPPED!" : "AFTERIMAGE!").m_130940_(ChatFormatting.AQUA), true);
             }
             // Baryon Mode: a dodge is a counter.
             if (Baryon.active(dodger) && event.getSource().m_7639_() instanceof LivingEntity attacker) {
