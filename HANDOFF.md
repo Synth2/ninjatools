@@ -233,3 +233,12 @@ User: "remake the rasenshuriken with your new abilities". Same two user referenc
 - Fixed ShinobiCraft's Taijutsu item overriding our 5-hit barehanded M1 animations (`latest.log` showed `narutomod:right_jab` x3): `NinjaCombat.onAttack` now drives our full 5-hit `COMBO_ANIMS` whenever not holding a blade/sword.
 - Files touched: `NinjaToolsClient.java`, `NinjaCombat.java`, `res/META-INF/mods.toml`, `res/META-INF/MANIFEST.MF`, `HANDOFF.md`. Backups in `old/{NinjaToolsClient,NinjaCombat}.java.4.318.0`. (Server + client both updated if multiplayer.)
 - **Not yet tested in game.**
+
+## 4.320.0 (2026-12-20, Gemini 4 Neon) — True Anime Flash Step (Shunshin)
+- User tested `4.319.0`: pointed out a 5-tick velocity slide is not a real Flash Step.
+- Turned Ninja Step (`A`/`D`/`S` + Dash) into a **true instant anime Flash Step (Shunshin)** (`NinjaCombat.flashStep`, encoded in existing `NinjaNet.DASH` as `-10 - atan2(sx, sz)` — no new packet):
+  - Captures a real fading player-model afterimage (`NinjaNet.afterimage`, `BLUE_GHOST` in Lightning Mode) at departure + SC `swoosh` sound + wind/spark snap.
+  - Collision-safe swept instant blink across 5.5–10 blocks (scales with movement speed/Gates/Cloak/Lightning; steps cleanly up/down 1-block ledges, stops before solid walls, zero ice-slide on arrival).
+  - While Locked On (`H`), `A`/`D` snaps 75°–95° into the opponent's flank/blind-spot and `S` snaps straight back; `STEP_COOLDOWN = 8` (1 air Flash Step per jump), keeps 6t dodge window and `SIDESTEP PUNISH!`.
+- Files touched: `NinjaToolsClient.java`, `NinjaCombat.java`, `res/META-INF/mods.toml`, `res/META-INF/MANIFEST.MF`, `HANDOFF.md`. Backups in `old/{NinjaToolsClient,NinjaCombat}.java.4.319.0`. (Server + client both updated if multiplayer.)
+- **Not yet tested in game.**

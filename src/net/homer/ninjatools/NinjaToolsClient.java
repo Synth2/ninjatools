@@ -102,7 +102,7 @@ public final class NinjaToolsClient {
     /** The attack key was let go since the last whoosh (HitSounds.swing). */
     private static boolean swingArmed = true;
     private static final int DASH_COOLDOWN = 14;
-    private static final int STEP_COOLDOWN = 6;
+    private static final int STEP_COOLDOWN = 8;
     private static int dashCooldown;
     private static int stepCooldown;
     /** One air chakra dash and one air ninja step until you land again. */
@@ -2657,53 +2657,56 @@ public final class NinjaToolsClient {
             }
             player.m_5496_(SoundEvents.f_12317_, 0.8F, dashCancel ? 1.45F : 1.2F);
         } else {
+            // True anime Flash Step (Shunshin): instant collision-safe blink-step leaving a real player afterimage.
             if (!ground) {
                 airStepUsed = true;
             }
             stepCooldown = STEP_COOLDOWN;
-            NinjaNet.sendAction(NinjaNet.DASH, 0.0F);
-            stepStrafe = strafe;
+            stepMode = false;
+            dashTicksLeft = 0;
+            double sx, sz;
             LivingEntity locked = LockOnClient.target(mc);
             if (locked != null) {
-                double tx = locked.m_20185_() - player.m_20185_();
-                double tz = locked.m_20189_() - player.m_20189_();
-                double hdist = Math.hypot(tx, tz);
-                stepOrbitDist = Math.max(2.4D, Math.min(12.0D, hdist));
+                double rx = player.m_20185_() - locked.m_20185_();
+                double rz = player.m_20189_() - locked.m_20189_();
+                double hdist = Math.hypot(rx, rz);
                 if (hdist > 0.25D) {
-                    double ux = tx / hdist, uz = tz / hdist;
                     if (strafe != 0.0D) {
-                        double sign = Math.signum(strafe);
-                        double dx = uz * sign + ux * (forward * 0.45D);
-                        double dz = -ux * sign + uz * (forward * 0.45D);
-                        double dl = Math.hypot(dx, dz);
-                        dashX = dx / dl;
-                        dashZ = dz / dl;
+                        // Snap 75-95 degrees around the locked opponent into their flank/blind-spot.
+                        double theta = Math.signum(strafe) * Math.toRadians(hdist < 5.0D ? 95.0D : 75.0D);
+                        double holdDist = Math.max(2.6D, Math.min(hdist, 6.5D));
+                        double sc = holdDist / hdist;
+                        double cs = Math.cos(theta), sn = Math.sin(theta);
+                        double nx = (rx * cs - rz * sn) * sc;
+                        double nz = (rx * sn + rz * cs) * sc;
+                        sx = (locked.m_20185_() + nx) - player.m_20185_();
+                        sz = (locked.m_20189_() + nz) - player.m_20189_();
                     } else {
-                        // Pure backstep while locked on: straight back from the opponent.
-                        dashX = -ux;
-                        dashZ = -uz;
+                        // Pure back Flash Step while locked on: snap straight back out of range.
+                        sx = rx;
+                        sz = rz;
                     }
                 } else {
                     double yaw = Math.toRadians(player.m_146908_());
-                    dashX = Math.sin(yaw);
-                    dashZ = -Math.cos(yaw);
+                    sx = Math.sin(yaw);
+                    sz = -Math.cos(yaw);
                 }
             } else {
-                // Unlocked Ninja Step: direction you hold, turned by your yaw.
+                // Unlocked Flash Step: snap cleanly in the held A/D/S direction.
                 double yaw = Math.toRadians(player.m_146908_());
                 double sin = Math.sin(yaw);
                 double cos = Math.cos(yaw);
-                double len = Math.sqrt(forward * forward + strafe * strafe);
-                dashX = (strafe * cos - forward * sin) / len;
-                dashZ = (forward * cos + strafe * sin) / len;
+                sx = strafe * cos - forward * sin;
+                sz = forward * cos + strafe * sin;
             }
-            dashY = 0.0D;
-            dashSpeed = Math.min(MAX_DASH_SPEED, STEP_SPEED * fast);
-            if (Kits.lightningMode(player)) {
-                dashSpeed = Math.min(MAX_DASH_SPEED, dashSpeed * 1.25D);
+            if (sx * sx + sz * sz < 1.0E-6D) {
+                double yaw = Math.toRadians(player.m_146908_());
+                sx = Math.sin(yaw);
+                sz = -Math.cos(yaw);
             }
-            dashTicksLeft = STEP_TICKS;
-            player.m_5496_(SoundEvents.f_12317_, 0.65F, 1.75F);
+            float encoded = -10.0F - (float) Math.atan2(sx, sz);
+            NinjaNet.sendAction(NinjaNet.DASH, encoded);
+            return;
         }
         tickDash(player);
     }

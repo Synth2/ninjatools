@@ -1981,6 +1981,15 @@ final class NinjaCombat {
             return;
         }
         if (kind == NinjaNet.DASH) {
+            if (value < -5.0F) {
+                // True anime Flash Step (Shunshin): encoded horizontal angle = -(value + 10).
+                if (!Taijutsu.on(player, Taijutsu.STEP)) {
+                    return;
+                }
+                s.flashStep = Kits.lightningMode(player);
+                flashStep(player, s, -(value + 10.0D), now);
+                return;
+            }
             if (value < -0.5F) {
                 s.dashUntil = -1L;
                 s.chakraDash = false;
@@ -7678,6 +7687,60 @@ final class NinjaCombat {
         if (e instanceof LivingEntity living && ticks > 2) {
             living.m_7292_(new MobEffectInstance(MobEffects.f_19597_, ticks, 6, false, false));
         }
+    }
+
+    /** True anime Flash Step (Shunshin): leaves a real player afterimage and snaps across 5.5-10 blocks safely. */
+    private static void flashStep(ServerPlayer player, State s, double dirAngle, long now) {
+        ServerLevel level = (ServerLevel) player.m_9236_();
+        double dx = Math.sin(dirAngle);
+        double dz = Math.cos(dirAngle);
+        double fast = Math.max(1.0D, player.m_21133_(Attributes.f_22279_) / 0.1D * 0.55D);
+        double maxDist = Math.min(10.0D, 5.5D * fast * (s.flashStep ? 1.35D : 1.0D));
+
+        Vec3 from = player.m_20182_();
+        NinjaNet.afterimage(player, s.flashStep ? NinjaNet.BLUE_GHOST : 0);
+        scSound(player, "swoosh", SoundEvents.f_12317_, 0.9F, 1.45F);
+        level.m_8767_(s.flashStep ? ParticleTypes.f_175830_ : ParticleTypes.f_123759_, from.f_82479_, from.f_82480_ + 0.9D,
+                from.f_82481_, 8, 0.25D, 0.45D, 0.25D, 0.03D);
+
+        Vec3 cur = from;
+        boolean ground = player.m_20096_();
+        AABB baseBox = player.m_20191_();
+        for (double d = 0.4D; d <= maxDist + 1.0E-3D; d += 0.4D) {
+            double stepD = Math.min(d, maxDist);
+            Vec3 cand = new Vec3(from.f_82479_ + dx * stepD, cur.f_82480_, from.f_82481_ + dz * stepD);
+            if (level.m_45756_(player, baseBox.m_82383_(cand.m_82546_(from)))) {
+                if (ground) {
+                    Vec3 down1 = cand.m_82520_(0.0D, -1.0D, 0.0D);
+                    Vec3 down2 = cand.m_82520_(0.0D, -2.0D, 0.0D);
+                    if (level.m_45756_(player, baseBox.m_82383_(down1.m_82546_(from)))
+                            && !level.m_45756_(player, baseBox.m_82383_(down2.m_82546_(from)))) {
+                        cand = down1;
+                    }
+                }
+                cur = cand;
+            } else {
+                Vec3 up1 = cand.m_82520_(0.0D, 1.0D, 0.0D);
+                if (level.m_45756_(player, baseBox.m_82383_(up1.m_82546_(from)))) {
+                    cur = up1;
+                } else {
+                    break;
+                }
+            }
+        }
+
+        s.dodgeUntil = now + 6L + (s.flashStep ? FLASH_STEP_DODGE : 0L);
+        s.dashUntil = -1L;
+        s.chakraDash = false;
+        s.chaseDash = false;
+        stopDashPose(player, s);
+
+        player.m_183634_();
+        player.m_20334_(0.0D, Math.max(0.0D, player.m_20184_().f_82480_ * 0.2D), 0.0D);
+        player.f_19864_ = true;
+        player.f_8906_.m_9774_(cur.f_82479_, cur.f_82480_, cur.f_82481_, player.m_146908_(), player.m_146909_());
+        level.m_8767_(s.flashStep ? ParticleTypes.f_175830_ : ParticleTypes.f_123796_, cur.f_82479_, cur.f_82480_ + 0.15D,
+                cur.f_82481_, 5, 0.2D, 0.08D, 0.2D, 0.02D);
     }
 
     private static void stopDashPose(ServerPlayer player, State s) {
