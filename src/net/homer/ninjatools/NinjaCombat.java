@@ -4264,7 +4264,7 @@ final class NinjaCombat {
     }
 
     /** A guard-breaking hit on someone guarding: the guard shatters and they're stunned for a moment. */
-    private static void guardBreak(ServerPlayer breaker, ServerPlayer guard) {
+    static void guardBreak(ServerPlayer breaker, ServerPlayer guard) {
         state(guard).guardBrokenUntil = now(guard) + GUARD_BREAK_TICKS;
         guard.m_7292_(new MobEffectInstance(MobEffects.f_19597_, (int) GUARD_BREAK_TICKS, 3));
         guard.m_7292_(new MobEffectInstance(MobEffects.f_19613_, (int) GUARD_BREAK_TICKS, 1));

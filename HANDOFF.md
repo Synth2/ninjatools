@@ -171,3 +171,11 @@ User: "remake the rasenshuriken with your new abilities". Same two user referenc
 - Jutsu pouch (JutsuPouch.java): jutsu items live outside the inventory; ShinobiCraft jar patched (tools/patches/PouchLookupPatch.java, backup mods-backup/*.pre-pouch) so its ProcedureUtils lookups also search the pouch. Pouch items ticked by JutsuBar; Six Path balls kept up while it is the active release.
 - Mouse 5: tap = next jutsu, hold = release wheel. Mode key: tap = slot 1, hold = modes wheel. Mode 2 key removed. Karma Stage 3 float removed.
 - Verify via latest.log: [ninjatools/pouch] "pouch loaded", [ninjatools/jutsubar] "moved into the jutsu pouch", [ninjatools/jutsubar-client] casts.
+
+## 4.314.0 (2026-12-20, Gemini 4 Neon)
+- Added **Water Release: Water Severing Wave (Suidanha)** (`jutsu.ninjatools.water_sever`, rank A, 80 chakra, 180t cooldown) to `ItemSuiton` via `ElementPack` (`WATER_SEVER = 13`, no new key).
+- Mechanics (`WaterJutsu.Sever`): 14-block pressurized water jet from mouth height (out in 2t, active sweep through t10, fades t10..13) tracking live aim with 3 swept sub-rays per tick (block-clipped). Cuts each target once: breaks sneak-guard (`NinjaCombat.guardBreak`, made package-private) and vanilla shields (`disableShield`), deals 10 raw jutsu damage, applies 8t `Hitstun.stun`, and pops targets upward (`+0.38`) + slightly along the sweep (`0.34`) for melee follow-ups. Water Wall still blocks it via `ElementPack.hurt`.
+- VFX (`WaterJutsuClient` + `ElementPackClient.atB`/short tip path): thin fast-scrolling `water1.png` tube, crisp white core ribbon, subtle cyan glow (no flash), thin mist sweep wake across recent tips, and small 3D tip spray.
+- Preview: `tools/preview/water_sever_preview.py` -> `~/Pictures/ninjatools-previews/water_severing_wave.png`.
+- Files touched: `ElementPack.java`, `ElementPackClient.java`, `WaterJutsu.java`, `WaterJutsuClient.java`, `NinjaCombat.java`, `res/assets/ninjatools/lang/en_us.json`, `res/META-INF/mods.toml`, `res/META-INF/MANIFEST.MF`, `tools/preview/water_sever_preview.py`, `HANDOFF.md`. Backups in `old/*.java.4.313.0` and `old/ninjatools-4.313.0.jar`.
+- **Not yet tested in game.** Verify via `latest.log`: `[ninjatools/elements]` "Water Severing Wave" and "Water Severing Wave cut ...".

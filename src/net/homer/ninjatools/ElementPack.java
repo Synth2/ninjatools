@@ -72,6 +72,7 @@ final class ElementPack {
     static final int WATER_WALL = 10;
     static final int WATERFALL = 11;
     static final int WATER_FANG = 12;
+    static final int WATER_SEVER = 13;
     static final int CUTTING_WHIRLWIND = 20;
     static final int GALE_PALM = 21;
     static final int PRESSURE_DAMAGE = 22;
@@ -99,6 +100,7 @@ final class ElementPack {
             new Spec("jutsu.ninjatools.water_wall", ItemSuiton::block, 'B', 80.0D, 300L, WaterJutsu::waterWall),
             new Spec("jutsu.ninjatools.waterfall", ItemSuiton::block, 'A', 120.0D, 300L, WaterJutsu::waterfall),
             new Spec("jutsu.ninjatools.water_fang", ItemSuiton::block, 'B', 60.0D, 200L, WaterJutsu::waterFang),
+            new Spec("jutsu.ninjatools.water_sever", ItemSuiton::block, 'A', 80.0D, 180L, WaterJutsu::severingWave),
             new Spec("jutsu.ninjatools.cutting_whirlwind", ItemFuton::block, 'B', 60.0D, 200L, WindJutsu::cuttingWhirlwind),
             new Spec("jutsu.ninjatools.gale_palm", ItemFuton::block, 'C', 40.0D, 120L, WindJutsu::galePalm),
             new Spec("jutsu.ninjatools.chidori_senbon", ItemRaiton::block, 'C', 40.0D, 120L, LightningJutsu::senbon),

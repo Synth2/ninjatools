@@ -43,7 +43,7 @@ final class ElementPackClient {
 
     static final class State {
         int kind, id, age, heard;
-        Vec3 a, prevA, b;
+        Vec3 a, prevA, b, prevB;
         float f;
         /** Where a has been (kinds that keep a path), with the client tick it was laid. */
         final List<Vec3> path = new ArrayList<>();
@@ -65,7 +65,7 @@ final class ElementPackClient {
     }
 
     private static boolean keepsPath(int kind) {
-        return kind == ElementPack.RUNNING_FIRE || kind == ElementPack.FIRE_DRAGON;
+        return kind == ElementPack.RUNNING_FIRE || kind == ElementPack.FIRE_DRAGON || kind == ElementPack.WATER_SEVER;
     }
 
     /** How long a state stays after its last packet (ticks). */
@@ -82,10 +82,12 @@ final class ElementPackClient {
         State s = STATES.computeIfAbsent(key, k -> new State());
         if (s.a == null) {
             s.prevA = a;
+            s.prevB = b;
             s.kind = kind;
             s.id = id;
         } else {
             s.prevA = s.a;
+            s.prevB = s.b == null ? b : s.b;
         }
         s.a = a;
         s.b = b;
@@ -95,10 +97,12 @@ final class ElementPackClient {
         if (f >= 1.0F && s.burstAt < 0) {
             s.burstAt = ticks;
         }
-        if (keepsPath(kind) && s.burstAt < 0 && (s.path.isEmpty() || s.path.get(s.path.size() - 1).m_82557_(a) > 0.01D)) {
+        if (keepsPath(kind) && (s.burstAt < 0 || kind == ElementPack.WATER_SEVER)
+                && (s.path.isEmpty() || s.path.get(s.path.size() - 1).m_82557_(a) > 0.01D)) {
             s.path.add(a);
             s.laid.add(ticks);
-            if (s.path.size() > 80) {
+            int cap = kind == ElementPack.WATER_SEVER ? 5 : 80;
+            if (s.path.size() > cap) {
                 s.path.remove(0);
                 s.laid.remove(0);
             }
@@ -124,6 +128,17 @@ final class ElementPackClient {
             return s.a;
         }
         return s.prevA.m_82549_(s.a.m_82546_(s.prevA).m_82490_(partial));
+    }
+
+    /** b, between the last two packets. */
+    static Vec3 atB(State s, float partial) {
+        if (s.b == null) {
+            return null;
+        }
+        if (s.prevB == null || ticks - s.heard > 1) {
+            return s.b;
+        }
+        return s.prevB.m_82549_(s.b.m_82546_(s.prevB).m_82490_(partial));
     }
 
     // ---------------------------------------------------------------- the passes
