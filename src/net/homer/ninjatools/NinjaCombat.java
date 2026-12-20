@@ -1041,8 +1041,8 @@ final class NinjaCombat {
         if (sword) {
             // Kenjutsu: ShinobiCraft's sword swings, cutting through everyone in front.
             Kenjutsu.swing((ServerPlayer) player, s.combo, (LivingEntity) event.getTarget());
-        } else if (!TaijutsuCombat.eligible(player) || (s.combo == maxCombo && !holdingBlade(player))
-                || !freshPunch(player)) {
+        } else if (!holdingBlade(player) || !freshPunch(player)) {
+            // Always drive our full 5-hit barehanded string even when ShinobiCraft's Taijutsu item is equipped.
             String clip = !player.m_20096_() && s.combo == 4 ? "ninjatools:rising_kick" : COMBO_ANIMS[s.combo - 1];
             animate(player, clip, 1.0F);
         }

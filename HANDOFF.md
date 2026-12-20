@@ -226,3 +226,10 @@ User: "remake the rasenshuriken with your new abilities". Same two user referenc
 - **Sidestep Punish (`NinjaCombat.java`):** evading an attack during a Sidestep arms `stepPunishUntil` (20t); your next melee hit lands a **SIDESTEP PUNISH!** (`1.25x` damage + `Hitstun.stun(12)` if unblocked).
 - Files touched: `NinjaToolsClient.java`, `NinjaCombat.java`, `res/META-INF/mods.toml`, `res/META-INF/MANIFEST.MF`, `HANDOFF.md`. Backups in `old/{NinjaToolsClient,NinjaCombat}.java.4.317.0`. (Server + client both updated if multiplayer.)
 - **Not yet tested in game.**
+
+## 4.319.0 (2026-12-20, Gemini 4 Neon) — High-speed anime Flash-Step + 5-hit Taijutsu animation fix
+- User tested `4.318.0`: Tekken sidestep/sidewalk was way too slow for Naruto speeds.
+- Removed slow Tekken Sidewalk (`0.44`) and upgraded Ninja Step (`A`/`D`/`S` + Dash) to a **high-speed anime flash-step** (`STEP_SPEED = 1.65` scaling with Gates/Speed/Cloak, `STEP_TICKS = 5`, `STEP_COOLDOWN = 6`, wide lock-on orbit `2.4..12.0`, keeps instant Guard/Attack/Jump cancel and `SIDESTEP PUNISH!`).
+- Fixed ShinobiCraft's Taijutsu item overriding our 5-hit barehanded M1 animations (`latest.log` showed `narutomod:right_jab` x3): `NinjaCombat.onAttack` now drives our full 5-hit `COMBO_ANIMS` whenever not holding a blade/sword.
+- Files touched: `NinjaToolsClient.java`, `NinjaCombat.java`, `res/META-INF/mods.toml`, `res/META-INF/MANIFEST.MF`, `HANDOFF.md`. Backups in `old/{NinjaToolsClient,NinjaCombat}.java.4.318.0`. (Server + client both updated if multiplayer.)
+- **Not yet tested in game.**
