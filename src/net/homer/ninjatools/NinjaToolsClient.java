@@ -396,24 +396,35 @@ public final class NinjaToolsClient {
      * No mashing: a punch before the fist is back (the attack indicator) whiffs and starts its recharge over, and
      * spoils the next electric. true = whiffed (the click is cancelled).
      */
-    /** A sword click made before the sword was ready (clientTicks), -1 = none. */
+    /** A sword/punch click made slightly before ready (clientTicks), -1 = none. */
     private static int swordQueuedAt = -1;
+    private static int punchQueuedAt = -1;
     /** A queued sword click lasts this long (the recharge is ~9 ticks, so a fresh one always comes out). */
     private static final int SWORD_QUEUE_TICKS = 12;
+    /** Barehanded M1 input buffer window: early clicks fire cleanly the instant your punch cadence is ready. */
+    private static final int PUNCH_QUEUE_TICKS = 6;
 
-    /** Every client tick: a queued sword click swings as soon as the sword is ready (a real attack-key click). */
+    /** Every client tick: a buffered sword or barehanded click swings the instant recharge is ready. */
     private static void tickSwordQueue(Minecraft mc, LocalPlayer player) {
-        if (swordQueuedAt < 0) {
-            return;
+        if (swordQueuedAt >= 0) {
+            if (player == null || mc.f_91080_ != null || !Kenjutsu.holding(player) || clientTicks - swordQueuedAt > SWORD_QUEUE_TICKS) {
+                swordQueuedAt = -1;
+            } else if (player.m_36403_(0.5F) >= NinjaCombat.CLIENT_MASH_MIN_STRENGTH) {
+                BEAT_LOG.info("sword queued click swings: {}t after the click", clientTicks - swordQueuedAt);
+                swordQueuedAt = -1;
+                KeyMapping.m_90835_(mc.f_91066_.f_92096_.getKey());
+            }
         }
-        if (player == null || mc.f_91080_ != null || !Kenjutsu.holding(player) || clientTicks - swordQueuedAt > SWORD_QUEUE_TICKS) {
-            swordQueuedAt = -1;
-            return;
-        }
-        if (player.m_36403_(0.5F) >= NinjaCombat.CLIENT_MASH_MIN_STRENGTH) {
-            BEAT_LOG.info("sword queued click swings: {}t after the click", clientTicks - swordQueuedAt);
-            swordQueuedAt = -1;
-            KeyMapping.m_90835_(mc.f_91066_.f_92096_.getKey());
+        if (punchQueuedAt >= 0) {
+            if (player == null || mc.f_91080_ != null || !NinjaCombat.barehanded(player) || Kenjutsu.holding(player)
+                    || chargeTicks > 0 || stunTicks > 0 || clientTicks - punchQueuedAt > PUNCH_QUEUE_TICKS) {
+                punchQueuedAt = -1;
+            } else if (player.m_36403_(0.5F) >= NinjaCombat.BAREHAND_MIN_STRENGTH) {
+                punchQueuedAt = -1;
+                if (punchTarget(mc, player)) {
+                    KeyMapping.m_90835_(mc.f_91066_.f_92096_.getKey());
+                }
+            }
         }
     }
 
@@ -421,26 +432,22 @@ public final class NinjaToolsClient {
         if (!punchTarget(mc, player)) {
             return false;
         }
-        if (player.m_36403_(0.5F) >= NinjaCombat.CLIENT_MASH_MIN_STRENGTH) {
+        boolean sword = Kenjutsu.holding(player);
+        float minStr = sword ? NinjaCombat.CLIENT_MASH_MIN_STRENGTH : NinjaCombat.BAREHAND_MIN_STRENGTH;
+        if (player.m_36403_(0.5F) >= minStr) {
             return false;
         }
-        // Sword: an early click isn't a whiff, it's queued and the swing comes out the moment the sword is ready
-        // (tickSwordQueue). Its slower recharge made fast clicking restart it over and over (user: "inconsistent").
-        if (Kenjutsu.holding(player)) {
+        // Buffer early clicks cleanly instead of punishing with a whiff reset.
+        if (sword) {
             if (swordQueuedAt < 0) {
                 BEAT_LOG.info("sword click queued: {}t after the last swing, fist {}", clientTicks - lastPunchClick,
                         String.format("%.2f", player.m_36403_(0.0F)));
             }
             swordQueuedAt = clientTicks;
-            event.setSwingHand(false);
-            event.setCanceled(true);
-            return true;
+        } else {
+            punchQueuedAt = clientTicks;
         }
-        BEAT_LOG.info("whiff: {}t after the last punch, fist {}", clientTicks - lastPunchClick, String.format("%.2f", player.m_36403_(0.0F)));
-        player.m_36334_();
-        whiffedSincePunch = true;
-        NinjaNet.sendAction(NinjaNet.WHIFF, 0.0F);
-        event.setSwingHand(true);
+        event.setSwingHand(false);
         event.setCanceled(true);
         return true;
     }
@@ -1184,6 +1191,10 @@ public final class NinjaToolsClient {
             lastPunchClick = clientTicks;
             if (player.m_20096_()) lastGroundPunch = clientTicks;
             whiffedSincePunch = false;
+            boolean holdingBack = mc.f_91066_.f_92087_.m_90857_() && !mc.f_91066_.f_92085_.m_90857_();
+            if (holdingBack && !Kenjutsu.holding(player)) {
+                NinjaNet.sendAction(NinjaNet.WHIFF, 1.0F);
+            }
         }
         // Right after a launch: any attack is the pursuit (unless they're still within a normal punch, or a sword's
         // longer reach: the sword pushes them back, and its normal swings kept turning into pursuits at 3.5 blocks).
@@ -1197,7 +1208,20 @@ public final class NinjaToolsClient {
             event.setCanceled(true);
             return;
         }
+        boolean holdingBack = mc.f_91066_.f_92087_.m_90857_() && !mc.f_91066_.f_92085_.m_90857_();
         if (mc.f_91077_ != null && mc.f_91077_.m_6662_() == HitResult.Type.ENTITY) {
+            // Smooth forward combo step-in even when crosshair is directly on the target (e.g. while Locked On).
+            if (!holdingBack && NinjaCombat.enabled.get() && NinjaCombat.barehanded(player) && !Kenjutsu.holding(player)
+                    && mc.f_91077_ instanceof net.minecraft.world.phys.EntityHitResult ehr
+                    && ehr.m_82443_() instanceof LivingEntity hitTarget) {
+                Vec3 to = hitTarget.m_20182_().m_82546_(player.m_20182_());
+                double flat = Math.sqrt(to.f_82479_ * to.f_82479_ + to.f_82481_ * to.f_82481_);
+                if (flat > 1.65D) {
+                    double step = flat > M1_STEP_FROM ? M1_STEP : 0.28D;
+                    Vec3 v = player.m_20184_();
+                    player.m_20334_(v.f_82479_ * 0.5D + to.f_82479_ / flat * step, v.f_82480_, v.f_82481_ * 0.5D + to.f_82481_ / flat * step);
+                }
+            }
             return;
         }
         // Bigger M1 hitbox: a barehanded attack that misses still hits an enemy roughly in front of you, a bit past
@@ -1209,9 +1233,10 @@ public final class NinjaToolsClient {
                 blinkArmed = false;
                 Vec3 to = target.m_20182_().m_82546_(player.m_20182_());
                 double flat = Math.sqrt(to.f_82479_ * to.f_82479_ + to.f_82481_ * to.f_82481_);
-                if (flat > M1_STEP_FROM) {
+                if (!holdingBack && flat > 1.65D) {
+                    double step = flat > M1_STEP_FROM ? M1_STEP : 0.28D;
                     Vec3 v = player.m_20184_();
-                    player.m_20334_(v.f_82479_ + to.f_82479_ / flat * M1_STEP, v.f_82480_, v.f_82481_ + to.f_82481_ / flat * M1_STEP);
+                    player.m_20334_(v.f_82479_ * 0.5D + to.f_82479_ / flat * step, v.f_82480_, v.f_82481_ * 0.5D + to.f_82481_ / flat * step);
                 }
                 mc.f_91072_.m_105223_(player, target);
                 player.m_6674_(InteractionHand.MAIN_HAND);

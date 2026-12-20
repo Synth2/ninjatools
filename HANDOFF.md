@@ -206,3 +206,14 @@ User: "remake the rasenshuriken with your new abilities". Same two user referenc
   - Snappier 6-tick tapered burst (`1.35` speed with crisp ground hop `vy = 0.22`, zero ice-slide), **true 3D circular orbit** around your locked target when stepping sideways, clean 6-tick dodge frames, and no random bump-strike (`s.dashUntil = -1L`).
 - Files touched: `NinjaToolsClient.java`, `NinjaCombat.java`, `res/META-INF/mods.toml`, `res/META-INF/MANIFEST.MF`, `HANDOFF.md`. Backups in `old/{NinjaToolsClient,NinjaCombat}.java.4.315.0`. (Server + client both updated if multiplayer.)
 - **Not yet tested in game.**
+
+## 4.317.0 (2026-12-20, Gemini 4 Neon) — Barehanded M1 combat overhaul
+- **Input buffering & faster cadence (`NinjaToolsClient.java` / `NinjaCombat.java`):**
+  - Removed the barehanded whiff-reset penalty in `mashGate` (and server `onAttack` `m_36334_()` reset); early barehanded clicks now buffer cleanly for 6 ticks (`punchQueuedAt`) and swing automatically the instant `BAREHAND_MIN_STRENGTH` (`0.65F`, down from `0.85F`) is ready. Kenjutsu sword queue (`0.85F`) untouched.
+- **No mud / real combo glue:**
+  - Removed the Slowness-VII self-freeze on the attacker during hits 1–4 (`COMBO_HITSTOP` reduced to `{1, 1, 2, 2}` applied to target only).
+  - Added `TIGHT_KB` in `onKnockBack` (`0.18x` vanilla knockback on barehanded hits 1–4) and smooth forward step-in on direct crosshair hits too (including while Locked On) so hits stay glued together instead of drifting out of reach.
+- **5-hit barehanded combo with 3D finisher routes:**
+  - `right_jab` → `ninjatools:palm_strike_left` → `right_hook` → `side_kick` (air: `ninjatools:rising_kick`) → Hit 5 Finisher: Neutral (`spinning_back_kick` launch), Sprint/Sneak (`ult_uppercut`), Air (`axe_kick` Slam), or **Back (`S`)** (`ninjatools:slide_kick` **Low Sweep**: 16t hitstun + Slowness IV right at your feet for jutsu/grab/heavy follow-ups, signaled via existing `NinjaNet.WHIFF` `1.0F`). Kenjutsu stays 4-hit.
+- Files touched: `NinjaCombat.java`, `NinjaToolsClient.java`, `res/META-INF/mods.toml`, `res/META-INF/MANIFEST.MF`, `HANDOFF.md`. Backups in `old/{NinjaCombat,NinjaToolsClient}.java.4.316.0`. (Server + client both updated if multiplayer.)
+- **Not yet tested in game.**

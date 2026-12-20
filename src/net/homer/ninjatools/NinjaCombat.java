@@ -209,20 +209,21 @@ final class NinjaCombat {
     private static final long RISING_FIST_COOLDOWN = 15L;
     private static final int RISING_FIST_WHIFF = 10;
     static final double WALL_DIVE_RANGE = 12.0D;
-    private static final float[] COMBO_DAMAGE = {1.0F, 1.15F, 1.3F, 1.8F};
-    /** Hit-stop (ticks, on you and them) for combo hits 1-3. */
-    private static final int[] COMBO_HITSTOP = {2, 3, 4};
-    private static final String[] COMBO_ANIMS = {"right_jab", "right_hook", "side_kick", "spinning_back_kick"};
+    private static final float[] COMBO_DAMAGE = {1.0F, 1.08F, 1.18F, 1.32F, 1.85F};
+    /** Crisp target micro-hitstop (ticks) for combo hits 1-4 (no attacker Slowness-VII self-freeze). */
+    private static final int[] COMBO_HITSTOP = {1, 1, 2, 2};
+    private static final String[] COMBO_ANIMS = {"right_jab", "ninjatools:palm_strike_left", "right_hook", "side_kick", "spinning_back_kick"};
     /**
      * Electric (Tekken's just-frame): the next combo punch pressed right as your fist is fully recharged, no later
      * than this many ticks after, is a PERFECT hit: more damage, longer hit-stop, blue lightning.
      */
     /** Client side: the beat runs from the moment the attack indicator fills to this many ticks after. */
     static final int ELECTRIC_LATE = 8;
-    /** A barehanded punch needs the fist this recharged to land (a bit under full, for lag). */
-    private static final float MASH_MIN_STRENGTH = 0.5F;
-    /** What the client asks of the fist (its attack indicator) before letting a punch go. */
+    /** A barehanded punch needs the fist this recharged to land (matches client 0.65 with lag headroom). */
+    private static final float MASH_MIN_STRENGTH = 0.45F;
+    /** Client sword recharge threshold (Kenjutsu); barehanded uses BAREHAND_MIN_STRENGTH for faster combo flow. */
     static final float CLIENT_MASH_MIN_STRENGTH = 0.85F;
+    static final float BAREHAND_MIN_STRENGTH = 0.65F;
     private static final float ELECTRIC_DAMAGE = 1.5F;
     private static final int ELECTRIC_HITSTOP = 5;
     /** An electric: hitstun on them (ticks). */
@@ -632,6 +633,7 @@ final class NinjaCombat {
         long dodgeUntil = -1L;
         long dummyClashRoll = -1L;
         long dashUntil = -1L;
+        long backHeldTick = -1000L;
         float meter;
         int meterSent = -1;
         /** The Six Paths Seal's gauge (0 to 100), for Naruto and Sasuke: fills with the meter, SEAL_RATE as fast. */
@@ -944,6 +946,9 @@ final class NinjaCombat {
 
     // ---- punches -------------------------------------------------------------------------------
 
+    /** Entities hit by barehanded combo hits 1-4 this tick: tighten vanilla knockback so targets stay in combo range. */
+    private static final Map<LivingEntity, Long> TIGHT_KB = new WeakHashMap<>();
+
     /** This attack is ShinobiCraft's biju cloak lunge hitting for you, not a click. */
     private static boolean fromCloakLunge() {
         return StackWalker.getInstance().walk(f -> f.anyMatch(e -> e.getClassName().equals("net.narutomod.item.ItemBijuCloak")));
@@ -965,8 +970,6 @@ final class NinjaCombat {
         float strength = player.m_36403_(0.5F);
         if (strength < MASH_MIN_STRENGTH) {
             event.setCanceled(true);
-            player.m_36334_();
-            state(player).mashed = true;
             return;
         }
         // Tailed beast form: ShinobiCraft's cloak lunge (ItemBijuCloak.applyEffects) hits whatever you swung at
@@ -1021,7 +1024,9 @@ final class NinjaCombat {
         s.mashed = false;
         s.electricClaimAt = -1000L;
         s.electrics = s.pendingElectric ? s.electrics + 1 : 0;
-        s.combo = now <= s.counterUntil ? COMBO_DAMAGE.length : s.combo + 1;
+        boolean sword = Kenjutsu.holding(player);
+        int maxCombo = sword ? 4 : COMBO_DAMAGE.length;
+        s.combo = now <= s.counterUntil ? maxCombo : s.combo + 1;
         s.counterUntil = -1L;
         s.lastHit = now;
         s.pendingTick = now;
@@ -1030,14 +1035,14 @@ final class NinjaCombat {
         ((LivingEntity) event.getTarget()).f_19802_ = 0;
         s.pendingStep = s.combo;
         // With the Taijutsu item ShinobiCraft already animates clicks itself, but its chain counts on its own and
-        // drifts from our combo, so the finisher always plays the spinning back kick.
-        boolean sword = Kenjutsu.holding(player);
+        // drifts from our combo, so we drive our 5-hit string cleanly.
         if (sword) {
             // Kenjutsu: ShinobiCraft's sword swings, cutting through everyone in front.
             Kenjutsu.swing((ServerPlayer) player, s.combo, (LivingEntity) event.getTarget());
-        } else if (!TaijutsuCombat.eligible(player) || (s.combo == COMBO_DAMAGE.length && !holdingBlade(player))
+        } else if (!TaijutsuCombat.eligible(player) || (s.combo == maxCombo && !holdingBlade(player))
                 || !freshPunch(player)) {
-            animate(player, COMBO_ANIMS[s.combo - 1], 1.0F);
+            String clip = !player.m_20096_() && s.combo == 4 ? "ninjatools:rising_kick" : COMBO_ANIMS[s.combo - 1];
+            animate(player, clip, 1.0F);
         }
         if (holdingGunbai(player)) {
             GUNBAI_LOG.info("{} gunbai combo hit {} on {}", player.m_7755_().getString(), s.combo, event.getTarget().m_7755_().getString());
@@ -1047,7 +1052,7 @@ final class NinjaCombat {
             hitFx(((ServerLevel) t.m_9236_()), ClashClient.HIT_MED, t.m_20185_(), t.m_20186_() + t.m_20206_() * 0.6D, t.m_20189_());
             sound(t, SoundEvents.f_12317_, 0.7F, 1.4F);
         }
-        if (s.combo >= COMBO_DAMAGE.length) {
+        if (s.combo >= maxCombo) {
             s.combo = 0;
         }
     }
@@ -1239,9 +1244,12 @@ final class NinjaCombat {
             return;
         }
         s.pendingTick = -1L;
-        HitSounds.blade = Kenjutsu.holding(player);
+        boolean sword = Kenjutsu.holding(player);
+        int maxCombo = sword ? 4 : COMBO_DAMAGE.length;
+        HitSounds.blade = sword;
         int step = s.pendingStep;
-        event.setAmount(event.getAmount() * COMBO_DAMAGE[step - 1]);
+        float dmgMult = sword && step >= maxCombo ? 1.8F : COMBO_DAMAGE[Math.min(step, COMBO_DAMAGE.length) - 1];
+        event.setAmount(event.getAmount() * dmgMult);
         boolean electric = s.pendingElectric;
         s.pendingElectric = false;
         if (electric) {
@@ -1253,9 +1261,9 @@ final class NinjaCombat {
             event.setAmount(event.getAmount() * Kits.FROG_KATA_DAMAGE);
             shockwave(player, target, 1.8D, event.getAmount() * 0.3F);
         }
-        // Gentle Fist: every punch drains chakra; the 4th seals their chakra points.
+        // Gentle Fist: every punch drains chakra; the finisher seals their chakra points.
         if (ItemByakugan.wearingAny(player)) {
-            gentleFist(player, target, step == COMBO_DAMAGE.length);
+            gentleFist(player, target, step >= maxCombo);
         }
         Vec3 dir = flatDir(player, target);
         // Carrying Hiraishin kunai: your punches leave the Flying Thunder God seal on them.
@@ -1276,10 +1284,13 @@ final class NinjaCombat {
             sound(target, SoundEvents.f_12089_, 0.4F, 1.8F);
         }
 
-        if (step < COMBO_DAMAGE.length) {
+        if (step < maxCombo) {
+            if (!sword) {
+                TIGHT_KB.put(target, now(player));
+            }
             comboImpact(player, target, step);
             HitSounds.combo(target, step);
-            shakeBoth(player, target, 0.25F + 0.12F * step);
+            shakeBoth(player, target, 0.18F + 0.09F * step);
             player.m_5661_(electric ? electricText(step, s.electrics)
                     : Component.m_237113_("Combo x" + step).m_130940_(ChatFormatting.YELLOW), true);
         } else {
@@ -1291,7 +1302,7 @@ final class NinjaCombat {
         }
         // Hits in the air keep both fighters up so the combo can continue (juggle).
         boolean air = !target.m_20096_();
-        Vec3 after = air ? new Vec3(dir.f_82479_ * 0.15D, 0.42D, dir.f_82481_ * 0.15D) : null;
+        Vec3 after = air ? new Vec3(dir.f_82479_ * 0.14D, step == 4 ? 0.50D : 0.40D, dir.f_82481_ * 0.14D) : null;
         if (Kits.snakeSage(player) && player.m_20270_(target) > 2.0F) {
             // Snake Strikes: the hit lashes out like a snake and reels them in.
             after = new Vec3(-dir.f_82479_ * SNAKE_PULL, air ? 0.42D : 0.15D, -dir.f_82481_ * SNAKE_PULL);
@@ -1304,21 +1315,18 @@ final class NinjaCombat {
             }
         }
         // Kenjutsu: a sword hit on the ground pushes them back a little, keeping the fight at sword range.
-        if (after == null && !air && Kenjutsu.holding(player)) {
+        if (after == null && !air && sword) {
             after = Kenjutsu.pushBack(dir);
         }
-        // Hit-stop on both: each hit of the combo holds a little longer, so the chain builds.
-        int stop = COMBO_HITSTOP[step - 1] + (electric ? ELECTRIC_HITSTOP : 0);
+        // Crisp target micro-hitstop only (never glue the attacker in ground Slowness-VII mud).
+        int stop = COMBO_HITSTOP[Math.min(step, COMBO_HITSTOP.length) - 1] + (electric ? ELECTRIC_HITSTOP : 0);
         freeze(target, stop, after);
         if (!player.m_20096_()) {
             Vec3 v = player.m_20184_();
-            Vec3 up = new Vec3(v.f_82479_, Math.max(v.f_82480_, 0.3D), v.f_82481_);
+            Vec3 up = new Vec3(v.f_82479_, Math.max(v.f_82480_, step == 4 ? 0.36D : 0.28D), v.f_82481_);
             player.m_20256_(up);
             player.f_19864_ = true;
             player.m_183634_();
-            freeze(player, stop, up);
-        } else {
-            freeze(player, stop, null);
         }
     }
 
@@ -1419,12 +1427,26 @@ final class NinjaCombat {
         } else if (!player.m_20096_() && Taijutsu.on(player, Taijutsu.SLAM)) {
             // The higher above the ground, the faster they go down and the bigger the crater.
             int height = heightAboveGround(player);
+            animate(player, "ninjatools:axe_kick", 1.1F);
             freeze(target, 2, new Vec3(0.0D, -1.8D - Math.min(height, 30) * 0.05D, 0.0D));
             float atk = (float) moveAttack(player);
             spike(player, target, Math.min(24.0F, Math.max(2.0F, atk * 0.5F) + height * 0.6F), 3.0D + Math.min(height, 25) * 0.15D, true);
             effects(target, ParticleTypes.f_123813_, 2, SoundEvents.f_11913_, 0.7F, 0.9F);
             sound(target, SoundEvents.f_215778_, 1.0F, 0.8F);
             player.m_5661_(Component.m_237113_(height >= 4 ? "SLAM! (" + height + " blocks)" : "SLAM!").m_130940_(ChatFormatting.GOLD), true);
+        } else if (player.m_20096_() && !Kenjutsu.holding(player) && now(player) - s.backHeldTick <= 2L) {
+            // Hold Back (S) on Hit 5: Low Sweep trips them right at your feet for jutsu/grab/heavy follow-ups.
+            animate(player, "ninjatools:slide_kick", 1.15F);
+            TIGHT_KB.put(target, now(player));
+            if (!blocks(target, player.m_269291_().m_269075_(player))) {
+                Hitstun.stun(target, 16);
+                target.m_7292_(new MobEffectInstance(MobEffects.f_19597_, 20, 3, false, false));
+            }
+            freeze(target, 2, new Vec3(dir.f_82479_ * 0.18D, 0.24D, dir.f_82481_ * 0.18D));
+            effects(target, ParticleTypes.f_123759_, 12, SoundEvents.f_12316_, 0.9F, 0.75F);
+            ring(target, ParticleTypes.f_123796_, 0.28D);
+            player.m_5661_(Component.m_237113_("LOW SWEEP!").m_130940_(ChatFormatting.AQUA), true);
+            openWindow(player, target);
         } else {
             target.m_7292_(new MobEffectInstance(MobEffects.f_19597_, 20, 1));
             freeze(target, 5, new Vec3(dir.f_82479_ * 1.4D, 0.45D, dir.f_82481_ * 1.4D));
@@ -1798,7 +1820,11 @@ final class NinjaCombat {
             return;
         }
         if (kind == NinjaNet.WHIFF) {
-            s.mashed = true;
+            if (value > 0.5F) {
+                s.backHeldTick = now(player);
+            } else {
+                s.mashed = true;
+            }
             return;
         }
         if (kind == NinjaNet.CLONE_ASSIST) {
@@ -7473,7 +7499,13 @@ final class NinjaCombat {
     }
 
     private static void onKnockBack(LivingKnockBackEvent event) {
-        if (event.getEntity() instanceof ServerPlayer guard && guarding(guard)) {
+        LivingEntity e = event.getEntity();
+        Long tightAt = TIGHT_KB.get(e);
+        if (tightAt != null && tightAt == now(e)) {
+            TIGHT_KB.remove(e);
+            event.setStrength(event.getStrength() * 0.18F);
+        }
+        if (e instanceof ServerPlayer guard && guarding(guard)) {
             event.setStrength(event.getStrength() * 0.25F);
         }
     }
